@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<analysis id="fixture-study" version="0.2" analyst="Example annotator (synthetic)">
+  <input id="a" href="calendar-a.jml" revision="fixture-v1"/>
+  <input id="b" href="calendar-b.jml" revision="fixture-v1"/>
+  <input id="narrative" href="package.jml" revision="fixture-v1"/>
+  <input id="duo" href="duo.jml" revision="fixture-v1"/>
+  <annotation id="tone-a" target="a#p1" kind="attitude.tone" value="deadpan" method="example-judgment-v1" certainty="medium" evidence="a#p1"/>
+  <annotation id="tone-b" target="b#p1" kind="attitude.tone" value="playful" method="example-judgment-v1" certainty="low" evidence="b#p1"/>
+  <annotation id="callback-link" target="narrative#cb" kind="callback-of" related-to="narrative#phrase" method="example-judgment-v1" evidence="narrative#cb narrative#phrase"/>
+  <annotation id="reaction-a" target="a#laugh" kind="reaction-to" related-to="a#p1" method="example-judgment-v1" certainty="medium" evidence="a#laugh a#p1"/>
+  <metric id="pause-a" target="a#j1" name="pre-punch-pause" value="550" unit="ms" method="pre-punch-pause-v1" evidence="a#gap a#p1 a#speech-review"/>
+  <metric id="pause-b" target="b#j1" name="pre-punch-pause" value="1050" unit="ms" method="pre-punch-pause-v1" evidence="b#gap b#p1 b#speech-review"/>
+  <metric id="lag-a" target="a#p1" name="laughter-onset-lag" value="150" unit="ms" method="laughter-onset-lag-v1" basis="reaction-a" evidence="a#laugh a#p1 a#audience-review"/>
+  <metric id="crowd-a" target="a#audience-review" name="audible-laughter-coverage" value="37.6923" unit="percent" method="audible-laughter-coverage-v1" evidence="a#laugh a#audience-review"/>
+  <metric id="crowd-b" target="b#audience-review" name="audible-laughter-coverage" value="24.6154" unit="percent" method="audible-laughter-coverage-v1" evidence="b#laugh b#audience-review"/>
+  <metric id="crowd-duo" target="duo#audience-review" name="audible-laughter-coverage" status="unavailable" reason="Audience coverage is incomplete" method="audible-laughter-coverage-v1" evidence="duo#audience-review"/>
+</analysis>

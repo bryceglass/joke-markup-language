@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transcript id="duo-take" version="0.2">
+  <source id="media" uri="urn:jml:synthetic:duo" title="Dialogue exchange (synthetic)" edition="fixture-v1" duration-ms="8400"/>
+  <participants>
+    <participant id="a" role="performer" name="First comic"/>
+    <participant id="b" role="performer" name="Second comic"/>
+    <participant id="crowd" role="audience"/>
+  </participants>
+  <coverage id="speech-review" channel="speech" status="partial" start-ms="0" end-ms="8400" method="synthetic"/>
+  <coverage id="audience-review" channel="audience" status="partial" start-ms="0" end-ms="8400" method="synthetic"/>
+  <coverage id="visual-review" channel="visual" status="unavailable" start-ms="0" end-ms="8400" method="synthetic"/>
+  <line id="l1" character="a" start-ms="400" end-ms="2000" method="synthetic"><setup>Did you fix the office printer?</setup></line>
+  <line id="l2" character="b" start-ms="1800" end-ms="3300" method="synthetic">Technically, yes.</line>
+  <line id="l3" character="a" start-ms="3400" end-ms="4200" method="synthetic">Technically?</line>
+  <line id="l4" character="b" start-ms="4400" end-ms="5700" method="synthetic"><punch id="p1">I put it in a different office.</punch></line>
+  <line id="heckle" character="crowd" start-ms="6000" end-ms="6500" method="synthetic" text-status="omitted"/>
+  <line id="l5" character="a" method="synthetic" text-status="partial">That's one way to...</line>
+  <events>
+    <audience-response id="laugh1" character="crowd" type="laughter" start-ms="5650" end-ms="7350" method="synthetic"/>
+  </events>
+</transcript>
