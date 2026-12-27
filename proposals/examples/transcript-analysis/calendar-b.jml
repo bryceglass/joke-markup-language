@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transcript id="take-b" version="0.2" material-ref="urn:jml:example:calendar">
+  <source id="media" uri="urn:jml:synthetic:calendar-b" title="Calendar rehearsal B (synthetic)" edition="fixture-b" duration-ms="6500"/>
+  <participants>
+    <participant id="comic" role="performer" name="Example comic"/>
+    <participant id="crowd" role="audience"/>
+  </participants>
+  <coverage id="speech-review" channel="speech" status="complete" start-ms="0" end-ms="6500" method="synthetic"/>
+  <coverage id="audience-review" channel="audience" type="laughter" status="complete" start-ms="0" end-ms="6500" method="synthetic"/>
+  <joke id="j1">
+    <line id="l1" character="comic" start-ms="0" end-ms="4050" method="synthetic">
+      <setup id="s1" start-ms="0" end-ms="1800">I bought a calendar with no dates.</setup>
+      <punch id="p1" start-ms="2850" end-ms="4050">My schedule is wide open.</punch>
+    </line>
+  </joke>
+  <events>
+    <pause id="gap" character="comic" start-ms="1800" end-ms="2850" method="synthetic"/>
+    <audience-response id="laugh" character="crowd" type="laughter" start-ms="4150" end-ms="5750" method="synthetic"/>
+  </events>
+</transcript>

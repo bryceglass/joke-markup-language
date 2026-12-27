@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routine id="calendar" version="0.2" material-ref="urn:jml:example:calendar">
+  <scene id="opening">
+    <joke id="j1">
+      <line character="comic">
+        <setup>I bought a calendar with no dates.</setup>
+        <pause ms="800"/>
+        <punch>My schedule is wide open.</punch>
+      </line>
+    </joke>
+  </scene>
+</routine>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transcript id="package-take" version="0.2">
+  <source id="media" uri="urn:jml:synthetic:package" title="Package bit (synthetic)" edition="fixture-v1" duration-ms="17000"/>
+  <performance-context venue-type="comedy-club" setting="indoor" occasion="rehearsal"/>
+  <recording-context format="audio-video" edited="no"/>
+  <participants>
+    <participant id="comic" role="performer"/>
+    <participant id="crowd" role="audience"/>
+  </participants>
+  <references>
+    <subject id="parcel-tracking" type="subject" label="Online parcel tracking updates"/>
+  </references>
+  <coverage id="speech-review" channel="speech" status="complete" start-ms="0" end-ms="17000" method="synthetic"/>
+  <coverage id="audience-review" channel="audience" type="laughter" status="complete" start-ms="0" end-ms="17000" method="synthetic"/>
+  <coverage id="visual-review" channel="visual" status="partial" start-ms="0" end-ms="17000" method="synthetic"/>
+  <bit id="package" premise="Unhelpful delivery updates">
+    <beat id="opening">
+      <line id="l1" character="comic" start-ms="0" end-ms="3400" method="synthetic">
+        <setup id="phrase">My parcel tracking app says my package is taking a little detour.<reference target="#parcel-tracking" type="contextual" certainty="high"/></setup>
+      </line>
+      <line id="l2" character="comic" start-ms="3650" end-ms="5850" method="synthetic">
+        <punch id="p1">It's now seen more of Ohio than I have.</punch>
+      </line>
+    </beat>
+    <beat id="escalation">
+      <line id="l3" character="comic" start-ms="7150" end-ms="10500" method="synthetic">
+        I checked again. They sent me a photo of it sitting in another warehouse.
+      </line>
+      <line id="l4" character="comic" start-ms="10800" end-ms="12000" method="synthetic">
+        <tag id="tag1" refers-to="#p1">It's sending postcards.</tag>
+      </line>
+    </beat>
+    <beat id="close">
+      <line id="l5" character="comic" start-ms="13500" end-ms="15300" method="synthetic">
+        <callback id="cb">I asked for a little detour of my refund, too.<reference target="#phrase" type="internal" certainty="high"/><reference target="#tag1" type="internal" certainty="low" review-status="suggested"/></callback>
+      </line>
+    </beat>
+  </bit>
+  <events>
+    <audience-response id="laugh1" character="crowd" type="laughter" start-ms="5900" end-ms="7600" method="synthetic"/>
+    <action id="gesture1" character="comic" type="prop-interaction" start-ms="8200" end-ms="9700" description="Holds a printed delivery photo at arm's length" method="synthetic"/>
+    <capture-issue id="off-camera" type="off-camera" channel="visual" character="comic" status="unavailable" start-ms="9800" end-ms="12800"/>
+    <audience-response id="laugh2" character="crowd" type="laughter" start-ms="12100" end-ms="13100" method="synthetic"/>
+    <audience-response id="laugh3" character="crowd" type="laughter" start-ms="15400" end-ms="16900" method="synthetic"/>
+  </events>
+</transcript>
