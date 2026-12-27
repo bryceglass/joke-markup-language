@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <transcript id="duo-take" version="0.2">
   <source id="media" uri="urn:jml:synthetic:duo" title="Dialogue exchange (synthetic)" edition="fixture-v1" duration-ms="8400"/>
+  <recording-context format="audio" edited="yes"/>
+  <usage intent="research">
+    <permission action="publish-aggregates" status="unknown"/>
+    <permission action="public-performance" status="unknown"/>
+  </usage>
   <participants>
     <participant id="a" role="performer" name="First comic"/>
     <participant id="b" role="performer" name="Second comic"/>
@@ -16,6 +21,9 @@
   <line id="heckle" character="crowd" start-ms="6000" end-ms="6500" method="synthetic" text-status="omitted"/>
   <line id="l5" character="a" method="synthetic" text-status="partial">That's one way to...</line>
   <events>
+    <audience-response id="no-laugh" character="crowd" type="laughter" status="absent" refers-to="#l2" start-ms="3300" end-ms="4350" method="synthetic"/>
     <audience-response id="laugh1" character="crowd" type="laughter" start-ms="5650" end-ms="7350" method="synthetic"/>
+    <capture-issue id="drop" type="audio-dropout" channel="audio" status="unavailable" start-ms="7350" end-ms="8000"/>
+    <capture-issue id="edit" type="edit" channel="all" status="discontinuous" at-ms="8100"/>
   </events>
 </transcript>

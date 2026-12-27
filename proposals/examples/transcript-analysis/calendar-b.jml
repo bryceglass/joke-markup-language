@@ -6,7 +6,7 @@
     <participant id="crowd" role="audience"/>
   </participants>
   <coverage id="speech-review" channel="speech" status="complete" start-ms="0" end-ms="6500" method="synthetic"/>
-  <coverage id="audience-review" channel="audience" status="complete" start-ms="0" end-ms="6500" method="synthetic"/>
+  <coverage id="audience-review" channel="audience" type="laughter" status="complete" start-ms="0" end-ms="6500" method="synthetic"/>
   <joke id="j1">
     <line id="l1" character="comic" start-ms="0" end-ms="4050" method="synthetic">
       <setup id="s1" start-ms="0" end-ms="1800">I bought a calendar with no dates.</setup>

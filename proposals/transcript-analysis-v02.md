@@ -1,179 +1,211 @@
-# JEP — JML v0.2: transcripts and performance analysis
+# JEP — JML v0.2: documenting comedy performances
 
-**Status:** Draft for discussion, not a ratified language change  
-**Tracking:** [Issue #7](https://github.com/bryceglass/joke-markup-language/issues/7)  
-**Baseline:** [v0.1 experimental draft](../spec/jml-0.1.md)
+**Status:** Revised design proposal following guided review; syntax is still illustrative.  
+**Tracking:** [Issue #7](https://github.com/bryceglass/joke-markup-language/issues/7) · [PR #8](https://github.com/bryceglass/joke-markup-language/pull/8)  
+**Starting point:** [v0.1](../spec/jml-0.1.md)
 
-## 1. Problem and goal
+## What we're building
 
-JML v0.1 already represents a bit, joke, setup, punch, delivery, pause and reactive cues. Its timing and inheritance rules assume someone will perform the directions. To study an existing recording, we need to describe what occurred rather than tell a renderer what to do. Comedy scholars, working comedians, educators and independent analysis tools should be able to use JML without ever synthesizing a voice.
+JML should let people **write comedy, document how it was performed, and build tools to study it**. Researchers should be able to compare performances without ever rendering a joke or redistributing the original recording.
 
-Proposed mission: **An open markup language for authoring, documenting, and analyzing comedic performances.**
+The guided review settled six design decisions. The proposed syntax below illustrates them; it is not yet the formal grammar.
 
-Questions a consumer should be able to ask:
+## 1. Two kinds of JML document
 
-- How long does a performer wait before a payoff? How much of a set is spoken?
-- When does audible laughter begin and end relative to speech? Does the performer speak over it?
-- How are callbacks, tags, act-outs, changes of character and changes of delivery distributed?
-- How do different takes of the same material differ? How do selected samples of different artists differ?
-
-Non-goals for this revision: automate transcription or detect every joke; define a universal humor score; recreate a comedian's voice or performance; specify a media ingestion service, animation system, dashboard, copyright determination, or comprehensive phonetic annotation language.
-
-## 2. One language, three document types
-
-| Document | Meaning | Canonical consumer |
+| Document | Represents | Example consumer |
 | --- | --- | --- |
-| `routine` | Material and directions (as intended) | Writer, teleprompter, TTS, performance renderer |
-| `transcript` | One observed take, against one particular recording (as performed) | Transcript editor, media-aligned timeline, event extractor |
-| `analysis` | Independent interpretations, relationships and derived measures tied to transcript evidence (as interpreted) | Research notebook, comparative visualization, reviewer |
+| `routine` | Material and performance directions: as intended | Script editor, rehearsal tool, Pumpkin Theater |
+| `transcript` | What happened in a particular observed performance | Annotation editor, synchronized timeline, research tool |
 
-Keep the existing no-namespace `routine version="0.1"` examples unchanged for now. A proposed `version="0.2"` transcript or analysis document has its own root, rather than adding a mode to each nested element. The eventual v0.2 routine grammar should preserve v0.1 authoring where possible, but is not defined by this proposal. Existing routine markup retains its meanings, including `pause/@ms`, `react/@after`, and performance inheritance. All three share the vocabulary for comedy structure (e.g. bit, joke, beat, line, setup, misdirect, punch, tag, callback, button). A **beat is not necessarily a pause**. A transcript's structural labels are human/machine classifications, not objective proof of the author's intention; alternate classifications may appear in analysis.
+A routine can exist without a performance; a transcript can exist without the original script. Different takes may share an optional `material-ref` identifying a joke, bit or routine. We don't assume two takes contain identical words. A transcript has its own ID, recording source/edition, participants and observations.
 
-A transcript is never an executable script. Transcript timing is measured/annotated position, not a scheduling instruction. An inspector may seek to it in a recording; a performance renderer must not silently execute it, apply script defaults, fill gaps, or convert observations to instructions. Any transcript-to-routine conversion is explicit and potentially lossy.
+**No separate analysis document type in v0.2.** JML documents semantic relationships and observable details, including subjective labels such as deadpan or callback. Analysis apps calculate patterns, distributions and hypotheses from those documents. A future analysis interchange format is an extension only if real use warrants it.
 
-### Entity model
+Use the existing vocabulary where possible: bit, joke, beat, line, setup, misdirect, punch, tag, callback, button, attitude and delivery. A beat is not necessarily a pause. In a routine, delivery settings are instructions. In a transcript they are descriptions; they must not inherit performance defaults or execute as stage cues. A transcript-to-script conversion is a separate, deliberate operation, not automatic playback.
 
-- **Material:** a joke, bit or routine with persistent identity when known. Optional `material-ref` can relate a transcript, bit or joke to an authored work or another shared catalog ID; it does not assert ownership or verbatim equality.
-- **Performance / take:** one instance of material being delivered, with its own transcript ID, participants and context. Two takes can refer to one material ID; unrelated works need not be linked.
-- **Source:** the exact recording/edition against which coordinates are expressed. An edited special, later upload and original stage recording are not interchangeable clocks. For a later multi-camera/multi-edition extension, align each source explicitly rather than guessing offsets.
-- **Participant:** a performer, audience actor/group or other speaker who can be addressed on a given take; persona/character naming and real-world identity are distinct. A performer is not necessarily the author.
-- **Observation:** a transcript line, time span, event or coverage statement tied to a take/source.
-- **Analysis:** versioned, attributed annotations or derived measures referencing one or more takes; separate documents allow analysts to disagree without overwriting evidence.
+Keep the published v0.1 draft and example unchanged. The eventual v0.2 routine grammar should preserve v0.1 authoring semantics wherever possible.
 
-Issue #6 must settle the reusable attribution/credit model: authors, adapters, performers, venue/date (if known), citation, exact recording edition, license and permitted use. Source citation is required for a timed take, authorship is optional/unknown, and neither credit nor a URI grants permission. The format need not embed media or full text. Use stable source identifiers/edition metadata and immutable revisions or fingerprints for reproducible research; don't publish copyrighted performance text, audio or video in public fixtures without authorization.
+## 2. What a transcript can describe
 
-## 3. Candidate transcript syntax
+Five performance dimensions, plus the conditions in which the performance happened and was captured:
 
-The examples in [transcript-analysis fixtures](examples/transcript-analysis/README.md) are hypothetical, original test data, not reports of recordings or schema-valid release examples.
+| Dimension | Examples |
+| --- | --- |
+| Material and structure | Premise, setup, misdirection, punch, tag, callback, story arc |
+| Vocal delivery | Pitch, pace, volume, inflection, emphasis, character voice |
+| Physical delivery and stagecraft | Facial expression, gaze, gesture, movement, act-out, prop interaction |
+| Timing and rhythm | Pauses, interruptions, overlap, spacing of payoffs |
+| Audience interaction | Laughter, applause, groans, heckles, crowd work, performer response |
+| Performance context | Venue, audience size if known, setting, occasion, food service/noise, amplification, production cues, date and location |
+| Recording context | Exact edition, audio/video availability, microphone/camera arrangement, edits, recording quality and capture issues |
+
+All are optional and progressively enrichable. The last two are different: an applause sign is part of the live circumstances; a later montage or augmented audience audio is part of the recording conditions. Don't infer one from the other. Props belong under physical delivery/stagecraft; don't require a separate prop inventory.
+
+### An illustrative take
 
 ```xml
 <transcript id="take-a" version="0.2" material-ref="urn:jml:example:calendar">
   <source id="media" uri="urn:jml:synthetic:calendar-a"
-          title="Calendar rehearsal A (synthetic)" edition="fixture-a"
-          duration-ms="6500"/>
+          title="Calendar rehearsal A (synthetic)"
+          edition="fixture-a" duration-ms="6500"/>
   <participants>
-    <participant id="comic" role="performer" name="Example comic"/>
+    <participant id="comic" role="performer"/>
     <participant id="crowd" role="audience"/>
   </participants>
-  <coverage id="speech-review" channel="speech" status="complete"
-            start-ms="0" end-ms="6500" method="synthetic"/>
-  <coverage id="audience-review" channel="audience" status="complete"
-            start-ms="0" end-ms="6500" method="synthetic"/>
+  <coverage channel="speech" status="complete" start-ms="0" end-ms="6500"/>
+  <coverage channel="audience" type="laughter"
+            status="complete" start-ms="0" end-ms="6500"/>
   <joke id="j1">
-    <line id="l1" character="comic" start-ms="0" end-ms="3500" method="synthetic">
+    <line id="l1" character="comic" start-ms="0" end-ms="3500">
       <setup id="s1" start-ms="0" end-ms="1800">I bought a calendar with no dates.</setup>
       <punch id="p1" start-ms="2350" end-ms="3500">My schedule is wide open.</punch>
     </line>
   </joke>
   <events>
-    <pause id="gap" character="comic" start-ms="1800" end-ms="2350" method="synthetic"/>
-    <audience-response id="laugh" character="crowd" type="laughter"
-                       start-ms="3650" end-ms="6100" method="synthetic"/>
+    <pause character="comic" start-ms="1800" end-ms="2350"/>
+    <audience-response character="crowd" type="laughter"
+                       start-ms="3650" end-ms="6100"/>
   </events>
 </transcript>
 ```
 
-### Minimum vocabulary and consumer contract
+The separate events list is essential: laughter, movement and speech can happen simultaneously. It does not require a specific joke to be their cause.
 
-| Element / attributes | Author/editor purpose | Consumer behavior |
-| --- | --- | --- |
-| `transcript/@id, @version, @material-ref?` | Identify observed take and optional work | Distinguish from executable routine; join material where explicitly linked |
-| `source/@id, @uri, @title, @edition?, @duration-ms?` | Identify exact recording (remote/local URI or opaque stable identifier); title/edition distinguish versions | Resolve timeline origin without fetching media automatically; source duration, if known, constrains intervals |
-| `participants/participant/@id, @role, @name?` | Declare local identities without forcing personal names; roles performer/audience/other | Resolve existing character references; separate speaker tracks |
-| `coverage/@id, @channel, @status, @start-ms, @end-ms, @method` | Declare which interval has actually been reviewed and for what channel | Distinguish reviewed absence from unknown; restrict metrics to applicable coverage |
-| `scene, bit, joke, beat, line` | Optional groupings of observed utterances; transcript may consist of lines only | Preserve structural tree and text order; do not require setup/punch pairs |
-| `line/@id, @character, @start-ms?, @end-ms?, @method, @text-status?` | Address observed speech; mark redaction/partial transcription | Preserve mixed content; default text-status verbatim, or partial/omitted; omitted line contains no speech text |
-| `setup, misdirect, punch, tag, callback, button` | Reuse semantic speech spans; `id` optional unless referenced; optional paired start/end | Structural labeling, no inference of precise span times from enclosing line |
-| `events` | Optional separate observations list after speech structure | Overlay tracks, not a sequential execution list |
-| `pause/@id, @character, @start-ms, @end-ms, @method` | Mark an observed speaker-specific pause | Plot actual non-speech interval; not necessarily silence in the room |
-| `audience-response/@id, @character, @type, @start-ms, @end-ms, @method` | Capture laughter, applause, groan, boo, cheer, heckle or other audible reaction | Plot independently of speech and without presuming joke causation; optional relation identified in analysis |
-| `action/@id, @character, @type, @start-ms, @end-ms, @method, @description?` | Mark visible gesture, expression, movement or look without interpreting internal intent | Plot separate visual track; annotation can assign an act-out or other interpretation later |
+### Time and text
 
-Observed events require an ID and timed interval. Line IDs and character references are required; lines may be untimed (both bounds absent). Structural span IDs are required only when referenced. Coverage IDs allow queries to cite the limits of evidence. Proposed attributes apply in transcript context only. An optional `certainty="low|medium|high"` on observed line/event marks annotator confidence in the observation, not the performer's confidence. `method` initially `manual|automatic|mixed|synthetic`; real annotation tools should record annotator/tool identity, version and workflow in companion provenance metadata (exact credit/provenance serialization to be agreed with #6 before ratification). Synthetic is reserved for illustrative fixtures, not real observations. No implied delivery defaults in transcripts: do not infer “normal” pitch, pace or tone from missing data.
+- Use integer milliseconds relative to the beginning of the **exact cited recording edition**, not wall time or the presumed original performance. Record source identity and edition for timed material; untimed text-only transcripts remain useful when the recording is unknown. Don't automatically retrieve a source URI.
+- A timed interval has a start and end, includes the start but not the end, and is positive and within known media duration. Untimed words or structural labels are valid; don't guess either boundary. A line is an utterance envelope and may include pauses. Inline timed spans must fit within a timed containing line.
+- Preserve reading order separately from timeline order. A pause is a particular performer's pause, not a promise of room silence. Multiple participants can overlap. Overlap with explicitly timed spoken subspans of the same speaker may be a contradiction to review, not silently repair.
+- Retain verbatim text if authorized and available. Allow `text-status="partial|omitted"` on a line, including timing-only annotations of protected or inaudible material. An omitted line contains no spoken text. No invented words; no word counts inferred from omitted/partial text.
 
-Minimal nesting: root metadata in shown order, followed by zero or more optional structural containers/lines, then optional events. Adopt existing mixed spoken content and work with #1 to formalize optional wrappers: scene/bit/joke/beat can group lines or lower-level containers; speech spans occur within lines. A transcript with only events or only words is useful. An inline timed semantic span must have both bounds, and if its containing line is timed, fall within the line interval. Use unmarked speech where no structural judgment is yet available. Non-tree or overlapping labels belong in stand-off analysis, not invalid crossing XML tags. The proposal does not introduce an unrestricted extension tag.
+## 3. References connect meaningful moments
 
-### Time, overlap and incompleteness
+A callback can link to the original joke, a more recent callback, or multiple antecedents. The annotator identifies the actual reference rather than a tool jumping automatically to the nearest or first mention. A consumer can follow the graph back to its original source and measure patterns.
 
-- All coordinates are integer milliseconds from zero of the exact cited media edition (not wall time, not relative to the selected clip). A clip retains the source-relative time unless it is explicitly cited as its own distinct edition. Use half-open intervals `[start-ms, end-ms)`; starts are nonnegative, ends greater than starts, and known source duration bounds all timed elements. Durations derive from subtraction. No sample/frame accuracy claims without evidence. Isolated point events and uncertain endpoints can wait for an extension; leave evidence untimed when no reliable interval is available.
-- Transcript lines and events may overlap in time: independent participants, audience reactions and visual behavior often coincide. A timed line is an utterance envelope, which may contain an internal pause; it is not automatically continuous voiced speech. Document order preserves the transcript's reading order, not a scheduler. A timeline view sorts known starts and preserves ties, actor identity, and source order; untimed lines stay unplaced. No auto-retiming.
-- Observed `pause` refers to an identified performer not speaking during the interval, not room silence. A pause may lie inside a line envelope; only overlap with explicitly marked spoken subspans (as opposed to the envelope alone) is contradictory and should be flagged for review, not silently repaired. Audience laughter can overlap that pause or any speech.
-- Coverage is independent by channel (speech, audience, visual); `complete` means reviewed for the profile's supported event types across the declared range, not proof that the recording captured every real-world event. `partial` means gaps/incomplete labeling and `unavailable` means not observable in the source; no declaration means unknown. Coverage is nonoverlapping within a channel in the first version. Absence of a labeled event is not evidence of absence outside complete coverage. Audience coverage means **audible on the recording**; mixing, censoring or edits can invalidate comparisons even with complete review.
-- `text-status="partial"` marks line text incomplete; `omitted` permits timestamp-only annotation without redistributing words; `verbatim` means reviewed transcription, not a warranty of perfection. Missing measurements are unknown, not zero. Metrics requiring counts are unavailable if the relevant words are missing. Partial documents remain usable with explicit coverage and scope.
-- Speaker-attributed heckles/crowd-work can be lines; an audience-response event can describe their timing independent of whether the words are transcribed. An audience-group participant need not identify individual listeners. Laughter duration does not equal a number of people laughing.
+Also support external references: other creative works/performances (intertextual) and presumed shared knowledge (contextual, e.g. public figures, events, places, social conventions). Preserve the subject and optional citation or external identifier; JML needn't encode the entirety of its history.
 
-## 4. Candidate analysis syntax
-
-Keep interpretation stand-off (separate from evidence) to support multiple analysts, independent review and comparisons across many takes. Reuse conceptual vocabulary rather than overloading the executable `attitude` and `delivery` tags; names such as `attitude.tone` and `delivery.pace` map directly to the existing terms.
+Simple shorthand (one or more space-separated target IDs):
 
 ```xml
-<analysis id="calendar-study" version="0.2" analyst="Example annotator">
-  <input id="a" href="calendar-a.jml" revision="fixture-v1"/>
-  <input id="b" href="calendar-b.jml" revision="fixture-v1"/>
-  <annotation id="tone1" target="a#p1" kind="attitude.tone"
-              value="deadpan" method="example-judgment-v1"
-              certainty="medium" evidence="a#p1"/>
-  <metric id="pause-a" target="a#j1" name="pre-punch-pause"
-          value="550" unit="ms" method="pre-punch-pause-v1" evidence="a#gap a#p1 a#speech-review"/>
-  <metric id="pause-b" target="b#j1" name="pre-punch-pause"
-          value="1050" unit="ms" method="pre-punch-pause-v1" evidence="b#gap b#p1 b#speech-review"/>
-</analysis>
+<callback refers-to="#earlier-joke">...</callback>
 ```
 
-- `analysis/@id, @version, @analyst` give attribution to the assertions, not the source performance. `input/@id, @href, @revision` resolve a specific transcript version relative to the document; use an immutable URI, version identifier or content hash that uniquely pins the exact input. Fixture revisions are illustrative tokens, not media digests.
-- `annotation/@id, @target, @kind, @method, @evidence, @certainty?` provides a scoped interpretation. Target and evidence references are `input-id#element-id` (evidence is a space-separated list); same-document links use normal unique IDs where defined. Reference resolution must verify version, document identity and element existence locally or through explicit user-authorized retrieval. Use a human-readable `value` for labels; relation kinds use `related-to` reference instead of `value`. Example kinds: `attitude.tone`, `delivery.pace`, `mechanism`, `callback-of`, `reaction-to`. Certainty is optional qualitative confidence, never a calibrated probability. Mark mechanism and reaction attribution as interpretation even if the event is measured. Independent analyses can disagree.
-- `metric/@id, @target, @name, @method, @evidence, @value?, @unit?, @status?, @basis?` carries derived data. Target is a bounded observation or document scope; evidence cites relevant observations and coverage. Optional `basis` is a same-document analysis annotation ID (or whitespace-separated IDs) that the calculation relies on; reaction latency requires a `reaction-to` relation, not automatic nearest-event linkage. Default status available requires finite value and unit; unavailable requires no value and a plain-language reason (`reason` attribute). Each metric name/method version defines value, unit, scope, coverage, calculation and missing-data requirements. Do not compare incompatible versions or units. For the first implementation keep metric definitions in an external registry with a small shared initial set, not a language-wide statistics taxonomy. Tool authors may omit metrics and derive them on demand.
-- Require method identity/version and evidence for interpretations/measurements; provenance should distinguish manual, algorithmic, reviewed, and synthetic. Exact method registry and contributor identity/metadata rules are approval-stage decisions. A label such as “deadpan” is a listener's interpretation; acoustic observations, such as measured voice pitch, are separate metrics requiring an identified acoustic method and units. Avoid claiming intent, emotion, causality or audience demographics from a recording alone.
+More detailed alternative:
 
-## 5. First comparative measures and displays
+```xml
+<callback id="late-callback">
+  ...
+  <reference target="#earlier-joke" type="internal" certainty="high"/>
+  <reference target="#last-callback" type="internal" certainty="low"/>
+  <reference target="#current-event" type="contextual" certainty="medium"/>
+</callback>
+```
 
-Ratify calculations before treating them as comparable. Initial candidate definitions:
+A local subject declaration might be `<subject id="current-event" type="event" label="Local election" />`. Subjects can optionally carry a citation or URI. A directly linked external URI (including a document fragment for another performance) can also identify a target. Local targets must exist and be unambiguous; an internal callback targets earlier material, not itself. Warn on unresolved external references without automatic network access. Multiple links can be independently uncertain. No confidence value means unspecified, not certain. High/medium/low are qualitative, not calibrated probabilities. Metadata and reference children are not spoken dialogue.
 
-| Measure | Calculation and required evidence | Visual consumer |
-| --- | --- | --- |
-| Pre-punch pause (ms) | Duration of an explicitly labeled pause for the same performer ending at punch onset (synthetic examples use exact equality; real tolerance belongs in method version). Require complete speech review over pause and timed punch. No reliable boundary = unavailable. | Distribution and payoff-aligned timelines |
-| Audible laughter onset lag (ms) | For an explicitly linked laughter event (cite the reaction-to annotation as basis), signed event start minus punch end. Negative is overlap; do not assume that the nearest laugh belongs to a punch. | Payoff-aligned event overlay |
-| Audible laughter coverage (%) | Union of labeled laughter intervals clipped to one fully reviewed audience window divided by window length ×100. Never sum overlapping reactions twice. No coverage = unavailable; reviewed no audible laughs may be zero. | Per-window strip chart |
-| Articulation rate (wpm) | Reviewed word count / estimated active speech minutes: union of that performer's timed line envelopes minus union of verified internal pauses within them (never double-count overlaps). Label this as an estimate unless word-level speech activity is measured. Specify tokenization, disfluency and minimum duration rules in method. Require complete verbatim text, timing, speaker identity and internal pause review. | Distribution rather than one mean |
-| Speech-over-laughter (ms or %) | Intersection of that performer's timed line envelopes (minus verified internal pauses; an estimate of speech activity) and union of audible laughter intervals in common complete coverage. Define percent denominator explicitly. | Multi-track timelines |
-| Callback / tag density | Identified, evidence-backed occurrences per minute of a comparably reviewed structure window. Require declared labeling protocol and review completeness; defer cross-take result until structural coverage is defined. | Callback links and event density |
-| Pitch variation / gesture rate | Future domain-specific measurable methods (speaker-relative semitones; per-minute visible gesture count). Require source quality, calibration, visual coverage and documented detector error. | Range/distributions and video-aligned tracks |
+Treat the shorthand as links with unspecified certainty; use detailed reference elements when per-link classification or confidence matters. Use one form per element to avoid duplicate relationships. Exact attribute names, URI/ID resolution and nesting will be formalized with #1/#6. A graph of links does not assert causal effects. For audience reactions, an optional link identifies the annotated likely referent; no automatic nearest-punch attribution.
 
-Recommended comparison views:
-1. Event timeline: shared source-relative axis with performer, audience, and visible action lanes; zoom to a joke or align different takes on a payoff, showing negative/positive offsets.
-2. Distribution small multiples: pause duration, delivery pacing and audience reaction latency with sample counts, missingness and comparable scope; compare sets within artists before comparing artists.
-3. Structural map: setup/misdirection/punch/tag/callback chains, uncertainty, links back to evidence and source position.
-4. Side-by-side take inspector: same material ID, exact recording/edition, timings and audience tracks, with annotation corrections visible.
+## 4. Progressive annotation, explicit absence, and capture integrity
 
-A future Carlin/Pryor/Murphy study should begin with a selection protocol, multiple rights-cleared recordings per artist, venue/era/recording context, comparable units, explicit coverage, analyst agreement and source quality checks. Test hypotheses about delivery, character shifts and audience interaction; do not assume a stylistic trait or use a single set as an artist-wide fingerprint. Normalize to within-speaker/style baselines when appropriate, report distributions and sample counts, and avoid causal or quality rankings (laughter is affected by audience, edits, venue, mix and material). The tool should support references/timestamps and aggregate non-reproducing analysis without requiring media redistribution or complete copied dialogue. No real artist timings are supplied here.
+**Missing markup means unknown**, not zero.
 
-## 6. Implementation sequence and acceptance gates
+An optional coverage declaration tells consumers which dimension or event type was reviewed, in which interval, and whether the review was complete, partial or unavailable. Candidate coverage channels include speech, audience, visual, vocal delivery and structure; the optional type narrows what was exhaustively labeled (e.g. laughter or callback). For example, complete coverage of audible laughter does not imply complete coverage of gestures or every other kind of audience response. No declaration means unknown; complete review concerns observable events in that specific recording, not everything that really happened off-camera.
 
-| Phase | Deliverable | Gate |
-| --- | --- | --- |
-| 0 — Design review (this JEP, #7) | Root separation, shared semantic vocabulary, time model, provenance, coverage, rights and examples; align with #1, #2 and #6 | Approve candidate model or revise after annotation exercises; keep v0.1 files intact |
-| 1 — Specification | `spec/jml-0.2.md` with separate profile sections, formal grammar/namespace and datatypes (#1), scheduler-vs-observed timing (#2), attribution/provenance (#6), legal nesting and diagnostic rules | Valid/invalid cases; version and migration documentation; no hidden change to v0.1 scripts |
-| 2 — Validation & IR | Modular parser and validator (#3), AST with presentation mode, source/version and participant identity, normalized times/coverage, observed events and independent analysis records (#4) | Well-formed XML, schema and semantic tests; existing scripts round-trip; overlap never compiled into directives; unavailable vs zero preserved; no network auto-fetch |
-| 3 — Annotation pilot | Annotation editor/CLI for a short original or authorized recording; manual review and correction; test original one-liner, multi-beat callback and dialogue (Rosetta Stone) plus partial transcript | Annotate without changing source words. Measure agreement on event bounds and categories. Record friction points and refine rules before freezing |
-| 4 — Comparative prototype | Reproducible metrics and media-aligned timeline, linked evidence, distributions and callback graph across at least two comparable takes; export portable JSON | Show units, method/version, coverage, evidence, counts, missingness, context; compare against hand-calculated expected values |
-| 5 — Extended corpus study | Rights-cleared multi-recording studies, optional imports/interoperability (WebVTT/TTML, time-aligned annotation tools, SSML adapter for script only; research before claiming compatibility) | Representative sampling and rights review (#5/#6); publish annotation-only data/aggregates as permitted |
+Explicit absence is also useful, especially when a performer expects a response that never comes:
 
-Do not build automated analysis until the model and manual pilot have demonstrated the needed expressiveness. No dependence on Pumpkin Theater; it can later consume the script profile or use the annotation inspector for rehearsals.
+```xml
+<audience-response character="crowd" type="laughter" status="absent"
+                   refers-to="#payoff" start-ms="12400" end-ms="15200"/>
+```
 
-### Validation cases
+This asserts that no audible laughter was observed in that interval. A present event is the default; an absent event is not a positive event and must never be counted as laughter. Absence can be established by a reliable explicit negative observation **or** comprehensive review of the relevant event type over an observable interval. An unreliable or unavailable capture cannot establish absence.
 
-- Valid: v0.1 smart porch remains unchanged; two takes reference same material; observed overlapping speech and laughter; two speakers overlap; untimed line and omitted text; no audience coverage; statement with subjective certainty; callback-of relation across labeled spans; multiple analyses of same take.
-- Reject/diagnose: duplicate IDs; unresolved participant/target/evidence or wrong input revision; negative/reversed/out-of-source interval; single missing bound; timed inline span outside timed line; coverage overlap within one channel; metric reported as measured despite missing required data; any script cue/default interpreted as executable in transcript; relation without related-to; unavailable metric with a numeric value. Different sources' time origins cannot be merged without explicit alignment. Contradictory labels can coexist as independent interpretations but contradictory measured intervals should warn.
-- Pilot: compare scripted pause to observed pause, support speech continuing through laugh, unknown text/content, unobserved visual channel, ambiguous payoff/callback, and cross-document metric references. Require all three Rosetta Stone forms. The fixture set is a syntax exercise, not empirical validation or normative conformance.
+### Capture integrity is not the performance
 
-## 7. Alternatives, compatibility, decisions
+Record off-camera periods, camera obstruction, dropouts, interference, room noise, edits and missing sections independently from the performance itself. One channel can fail while another remains usable; the performer can continue off-camera. Do not turn those gaps into silence, stillness, lack of laughter or missed gestures.
 
-- **One mode attribute on routine:** less surface syntax but mixes inference/inheritance/timing semantics and risks accidental execution. Reject in favor of distinct roots.
-- **Separate languages/specifications:** duplicates semantic vocabulary and parser work; reject. One JML, clearly distinguished profiles.
-- **Inline all observations:** ergonomic for simple speech but cannot naturally express crossing spans. Reuse inline structural labels and keep independent time events/interpretation stand-off.
-- **All timestamp events as generic JSON:** easy for a timeline, poor writing/reading ergonomics and loses semantic structure. Keep XML as portable interchange and lower into a JSON AST (#4).
-- **Adopt a full transcription standard wholesale:** tempting but risks losing comedy-specific structure or burdening writers. Study interoperability and loss reporting instead of prematurely asserting standard conformance.
+```xml
+<capture-issue id="lost-view" type="off-camera" channel="visual"
+               character="comic" status="unavailable"
+               start-ms="42000" end-ms="68000"/>
+<capture-issue id="drop" type="audio-dropout" channel="audio"
+               status="unavailable" start-ms="81000" end-ms="83500"/>
+<capture-issue id="noise" type="background-noise" channel="audience"
+               status="degraded" start-ms="90000" end-ms="95000"/>
+<capture-issue id="edit" type="edit" channel="all"
+               status="discontinuous" at-ms="120000"/>
+```
 
-Approval questions: (1) accept three roots and independent analysis? (2) accept source-relative millisecond intervals and explicit coverage? (3) accept minimal event vocabulary with deferred acoustics and metric registry? (4) require separate author/performer/source credit and immutable input identity in #6? (5) approve a manual, original/authorized recording pilot before schema ratification and comparative tool work?
+- Channels: `speech`, `audience`, `visual`, `audio` (speech and audience), or `all`. Optional participant scope matters when only one performer is off-camera. Other track mappings can wait for the pilot.
+- `degraded` means only qualified observations may be reliable; `unavailable` excludes the affected interval for measurements of that channel. Coverage and capture quality are independent: a fully reviewed recording can still contain unusable sections. Consumers must intersect review coverage with usable capture intervals, and report exclusions and missingness.
+- A discontinuity is a point in the cited recording's timebase, not a known duration of lost live performance. Never fabricate omitted time at an edit, treat an edit as a comedic pause, or calculate a live-performance interval across that break without an explicit alignment from independent evidence.
+- Flag contradictory observations, e.g. an unqualified gesture during unavailable visual capture of that performer, or an absence assertion during an audio dropout. Keep uncertain/degraded observations available for review without treating them as reliable negative evidence.
+- Timeline viewers should show capture issues and coverage as separate, visible tracks; metric tools should expose excluded windows, not hide them.
 
-Namespace, exact recursive grammar, documented migration, representation of uncertain time boundaries, provenance/attribution serialization and metric registry governance remain open. They are explicit phase-1 decisions, not finalized by this JEP.
+## 5. Attribution, uncertainty and permissions
+
+Keep author, performer, source/recording publisher and annotator distinct. Allow multiple contributors, unknown or disputed authorship and credits at routine, bit or joke scope. Citation records where a claim or source came from; permission records what reuse is authorized or claimed. Neither credit nor a source URL grants permission.
+
+Annotators may record whether a label is manual or machine-suggested, who or what supplied it, and optional certainty/review status. Semantic labels are sometimes subjective even when a timestamp is measurable. An independent application can compare annotations or produce hypotheses; no separate analytical layer is required. Avoid requiring provenance boilerplate on every word; a document-level default with optional local override is a candidate. Machine proposals awaiting review must not masquerade as confirmed observations. For example, a pending link can carry `review-status="suggested"`; accepted or human-created observations can be marked reviewed. Pending suggestions are excluded from confirmed-only results by default. Existing v0.1 `attitude/@confidence` means performer confidence; annotation certainty is a different concept.
+
+### Purpose-specific rights
+
+Distinguish the annotator's purpose from permissions applying to the intended action: study, publish aggregate results, redistribute text or media, adapt, synthesize a new performance, or perform publicly. Rights may apply to specific material, the recording, or the contributed annotation separately. A research purpose is not permission to perform or republish.
+
+```xml
+<usage intent="research">
+  <permission action="analyze" status="unknown"/>
+  <permission action="publish-aggregates" status="unknown"/>
+  <permission action="redistribute" status="not-granted"/>
+  <permission action="public-performance" status="unknown"/>
+</usage>
+```
+
+A granted permission requires supporting license/rights-holder evidence plus applicable scope (material/recording/annotation, action, conditions and dates when relevant). Other legal bases may be documented separately, not represented as an unverified grant. Missing/unknown is not granted; not-granted is not a legal determination that every use is prohibited. JML records assertions, not automatic copyright determinations. A consumer may warn or decline to execute actions without suitable verification; JML is not DRM or a substitute for legal review. Coordinate credit, citations and permission vocabulary with #5/#6.
+
+Annotation-only documents and published aggregate visualizations can often avoid reproducing words or recordings. Public fixtures use original material and invented timestamps; actual performance studies require appropriate rights review.
+
+## Candidate vocabulary at a glance
+
+| New or extended item | Why it exists |
+| --- | --- |
+| `transcript`, `source`, `material-ref`, `participant` | Identify observed take, edition, optional material and people |
+| `performance-context`, `recording-context` | Describe setting and capture conditions without inventing unknown details |
+| `start-ms/end-ms`, `events`, observed `pause`, `audience-response`, `action` | Retain independent, possibly overlapping timed observations; action types include gesture, expression, movement, look, prop interaction |
+| `coverage`, `capture-issue`, `status="absent"` | Distinguish review coverage, recording limitations and explicit absence |
+| `refers-to`, `reference`, `subject`, `certainty` | Preserve internal/intertextual/contextual relationships and per-link uncertainty |
+| `text-status`, optional observation method/reviewer/review state | Preserve partial/no text, proposed vs reviewed observations |
+| `credit`, citation, `usage`, `permission` | Distinguish roles, evidence, intended use and declared permissions |
+
+This is intentionally not a normative element/attribute table. Formal grammar, namespace and extension policy, exact placement of metadata, source identity/credit/permissions and uncertainty semantics remain implementation-stage design work.
+
+## 6. Build something useful, then improve it by using it
+
+| Milestone | Work and exit criteria |
+| --- | --- |
+| 1 — Usable language | Publish a v0.2 draft, implement parser, schema/semantic validation and a portable AST preserving script vs transcript semantics. Test original one-liner, narrative callbacks and dialogue (Rosetta Stone), unknown/absent data and overlapping/capture-limited tracks. Preserve v0.1 scripts. Don't wait for a perfect spec. |
+| 2 — Machine-assisted annotation | Bring a short original or authorized recording into a small editor/CLI, synchronize media and timeline, suggest transcript/timing/event/structural/reference markup, let the human accept/reject/edit suggestions, preserve provenance, coverage and capture limitations. Review full recording when available to suggest long-range themes and retrospectively link callbacks; don't auto-assert causality. Check evidence and timestamp accuracy, not just numerical precision. Export validated JML and iterate the language based on real annotation friction. |
+| 3 — Performance exploration | Build comparative timelines, payoff-aligned views, distributions, reference graphs and reproducible metrics in independent consuming tools. Show evidence, sample size, context, method and coverage/capture limitations. Broader AI assistance, performance studies and interoperability follow real pilot needs. No artist-wide claims from single recordings and no universal humor score. |
+
+Repeat **specify → annotate → visualize → refine**. Machine assistance in milestone 2 is part of the design, not deferred until the analysis tool. Use existing playback/workflow where possible and keep JML model/provider-neutral; human annotators make final determinations. A suggestion can point backward from a future callback to an earlier theme seen only in hindsight. It need not invent a new core analytical document.
+
+### What the language enables, not what it computes
+
+Applications can calculate pause duration; audible-laughter coverage and onset; speech/laughter overlap; callback depth and density; performer-relative pitch or gesture distributions once reliable methods exist. A callback link belongs in the ML; a frequency statistic doesn't. See [example consumer checks](examples/transcript-analysis/consumer-checks.md) for simple hand-calculated tests; these are not language syntax or empirical findings.
+
+A future comparative Carlin/Pryor/Murphy study should use multiple authorized sources, selection criteria, consistent review protocol, context and recording-quality checks, and comparative scope. Laughter and other responses are not direct scores of artistic quality.
+
+### Validation and compatibility checklist
+
+- Keep existing v0.1 script examples and authoring rules untouched; test that transcript observations cannot compile as instructions.
+- Accept minimal, untimed, partially annotated and timing-only transcripts; accept overlapping independent events and optional context/rights.
+- Validate unique IDs, local references, participants, interval bounds, inner-span bounds, coverage type/scope and contradictory observations. Verify source/edition when resolving time. Unknown/missing ≠ absent; complete reviewed capture does not make a damaged interval observable. No calculated values from unavailable data.
+- Test possible multiple references, uncertain links and external reference identifiers with no automatic fetching; forbid self-reference for internal callback links.
+- Test manual and machine-suggested annotations and distinguish confirmed from pending. Test unknown rights never silently become granted.
+- Review all three Rosetta Stone styles in [original synthetic fixtures](examples/transcript-analysis/README.md), then use real original/authorized recordings before finalizing rules.
+
+## Scope and follow-up
+
+One language, two linked document types. We considered a mode attribute and a separate analysis profile; neither is needed for v0.2, given the clear boundary between writing and observing, and between markup and consumer analysis.
+
+Coordinate with #1 (grammar), #2 (timing), #3 (parser/validator), #4 (AST/adapters), #5 (governance) and #6 (attribution/rights). This revised JEP records the guided review; it is not a ratified schema. Keep the core specification small and approachable. Adopt exact syntax only when the working tools and examples confirm it.
