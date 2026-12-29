@@ -2,7 +2,7 @@
 
 **An open markup language for the structure, intent, and performance of comedy.**
 
-JML is an experimental, performer-agnostic format for representing jokes, bits, beats, delivery direction, and stage cues. Its central principle is **semantic direction by default, precise performance overrides when needed**.
+JML is an experimental, performer-agnostic format for representing jokes, bits, beats, delivery direction, stage cues, and observations of actual comedy performances. Its central principle is **semantic direction by default, precise performance overrides when needed**.
 
 JML is independent of any voice synthesis model, animation system, or production tool. JML originated during development of *Pumpkin Theater*, an experimental animated comedy performance system. Pumpkin Theater is currently a private testbed and a prospective early consumer, not part of the public language specification.
 
@@ -34,11 +34,13 @@ The semantic elements describe *what the comedy is doing*. Optional delivery and
 
 ## Status
 
-**JML v0.1 is an experimental draft, not a stable or validated standard.** The example illustrates intended syntax; formal grammar, schema, and conformance rules are still in development.
+**JML v0.1 remains an experimental authoring draft.** The [v0.2 working draft](spec/jml-0.2.md) adds a transcript profile validated separately from routines and a provisional schema for routines. Neither version is a stable standard. Analysis is performed by tools consuming JML, not by a separate analysis document type.
 
 ## Explore
 
-- [Draft specification](spec/jml-0.1.md)
+- [v0.1 authoring draft](spec/jml-0.1.md)
+- [v0.2 working draft and validation instructions](spec/jml-0.2.md)
+- [v0.2 schema](schema/jml-0.2.xsd) · [Original synthetic performance examples](proposals/examples/transcript-analysis/README.md)
 - [Design principles](docs/design-principles.md)
 - [Prior art and interoperability](docs/prior-art.md)
 - [Example JML routine](examples/smart-porch.jml)

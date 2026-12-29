@@ -1,0 +1,8 @@
+<transcript id="no-dialogue" version="0.2" method="manual">
+  <source id="source" uri="urn:jml:synthetic:silent" edition="example"/>
+  <participants><participant id="comic" role="performer"/><participant id="crowd" role="audience"/></participants>
+  <line id="l" character="comic" start-ms="0" end-ms="900" text-status="omitted"><punch/></line>
+  <events>
+    <audience-response character="crowd" type="laughter" status="absent" refers-to="#l" start-ms="900" end-ms="1100" review-status="reviewed"/>
+  </events>
+</transcript>

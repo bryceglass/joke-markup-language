@@ -1,0 +1,2 @@
+# Development-only XML schema and validation engine. No media/API dependency.
+lxml>=5,<7

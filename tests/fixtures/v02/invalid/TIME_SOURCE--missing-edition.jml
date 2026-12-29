@@ -1,0 +1,4 @@
+<transcript id="t" version="0.2">
+  <participants><participant id="comic" role="performer"/></participants>
+  <line character="comic" start-ms="0" end-ms="100">Hello.</line>
+</transcript>
