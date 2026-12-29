@@ -1,0 +1,5 @@
+<transcript id="t" version="0.2">
+  <participants><participant id="comic" role="performer"/></participants>
+  <line character="comic"><callback refers-to="#later">Again!</callback></line>
+  <line character="comic"><setup id="later">For the first time.</setup></line>
+</transcript>

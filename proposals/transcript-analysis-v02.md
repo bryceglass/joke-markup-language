@@ -1,6 +1,6 @@
 # JEP — JML v0.2: documenting comedy performances
 
-**Status:** Revised design proposal following guided review; syntax is still illustrative.  
+**Status:** Merged design proposal following guided review; historical examples illustrate the direction. See the separate [v0.2 pilot grammar](../spec/jml-0.2.md) for the implementable draft.  
 **Tracking:** [Issue #7](https://github.com/bryceglass/joke-markup-language/issues/7) · [PR #8](https://github.com/bryceglass/joke-markup-language/pull/8)  
 **Starting point:** [v0.1](../spec/jml-0.1.md)
 

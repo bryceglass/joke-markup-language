@@ -22,15 +22,18 @@
 - [ ] Rehearsal takes and performance comparisons
 
 
-## Proposed v0.2 path (guided review complete; draft pending merge)
+## v0.2 path (guided design proposal merged; pilot grammar drafted)
 
 See [JEP — documenting comedy performances](../proposals/transcript-analysis-v02.md) and [Issue #7](https://github.com/bryceglass/joke-markup-language/issues/7). Two document types: routine and transcript. Analytical tools consume JML; no analysis root in v0.2.
 
 ### 1. Usable language
 - [x] Review the conceptual direction, including performance/recording context, references, coverage/absence, capture integrity, credit and purpose-specific permissions.
-- [ ] Draft grammar, schema and migration/compatibility (#1, #2); preserve v0.1.
-- [ ] Implement parser, validator and portable AST (#3, #4); preserve overlap, unknowns and separate script instructions from transcript observations.
-- [ ] Original Rosetta Stone examples and corresponding valid/invalid tests; coordinate attribution, rights and licensing (#5, #6).
+- [x] First provisional [grammar and schema](../spec/jml-0.2.md), migrated Smart Porch example, and explicit validation boundary; preserve v0.1.
+- [ ] Refine grammar and namespace policy from pilot use; complete timing/inheritance and migration coverage (#1, #2).
+- [x] First offline XSD + semantic validation harness and regression tests.
+- [ ] Implement portable parser/AST and renderer-neutral compiler (#3, #4); preserve mixed content, overlap, unknowns and separate script instructions from transcript observations.
+- [x] Validate original synthetic Rosetta Stone examples and add valid/invalid fixtures.
+- [ ] Refine attribution, rights, licensing and governance (#5, #6).
 
 ### 2. Machine-assisted annotation
 - [ ] Build a small media-synchronized editor/CLI with suggested speech, timings, events, structural labels and references; human accepts, corrects or rejects suggestions.
@@ -41,5 +44,7 @@ See [JEP — documenting comedy performances](../proposals/transcript-analysis-v
 ### 3. Performance exploration
 - [ ] Independent comparative timeline, payoff-aligned views, reference graphs and measures; show methods, evidence, comparable scope, missingness and capture limitations.
 - [ ] Broader AI assistance and multi-artist studies on appropriately authorized sources; optional Pumpkin Theater study/performance workflows with purpose-specific rights checks.
+
+Academic collaboration: [Issue #9](https://github.com/bryceglass/joke-markup-language/issues/9) (BGSU classroom pilot exploration) remains non-blocking.
 
 Repeat: **specify → annotate → visualize → refine**.

@@ -1,0 +1,699 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="unqualified">
+  <xs:attributeGroup name="interval">
+    <xs:attribute name="start-ms" type="xs:nonNegativeInteger"/>
+    <xs:attribute name="end-ms" type="xs:nonNegativeInteger"/>
+  </xs:attributeGroup>
+  <xs:simpleType name="ReviewStatus">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="suggested"/>
+      <xs:enumeration value="reviewed"/>
+      <xs:enumeration value="unreviewed"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Certainty">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="low"/>
+      <xs:enumeration value="medium"/>
+      <xs:enumeration value="high"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:attributeGroup name="provenance">
+    <xs:attribute name="method" type="xs:token"/>
+    <xs:attribute name="annotator" type="xs:string"/>
+    <xs:attribute name="review-status" type="ReviewStatus"/>
+    <xs:attribute name="certainty" type="Certainty"/>
+  </xs:attributeGroup>
+  <xs:attributeGroup name="links">
+    <xs:attribute name="refers-to" type="xs:token"/>
+  </xs:attributeGroup>
+  <xs:simpleType name="Role">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="performer"/>
+      <xs:enumeration value="audience"/>
+      <xs:enumeration value="host"/>
+      <xs:enumeration value="other"/>
+      <xs:enumeration value="unknown"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ReferenceType">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="internal"/>
+      <xs:enumeration value="contextual"/>
+      <xs:enumeration value="intertextual"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="TextStatus">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="complete"/>
+      <xs:enumeration value="partial"/>
+      <xs:enumeration value="omitted"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="CaptureChannel">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="speech"/>
+      <xs:enumeration value="audience"/>
+      <xs:enumeration value="visual"/>
+      <xs:enumeration value="audio"/>
+      <xs:enumeration value="all"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="CoverageChannel">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="speech"/>
+      <xs:enumeration value="audience"/>
+      <xs:enumeration value="visual"/>
+      <xs:enumeration value="vocal-delivery"/>
+      <xs:enumeration value="structure"/>
+      <xs:enumeration value="timing"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="CoverageStatus">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="complete"/>
+      <xs:enumeration value="partial"/>
+      <xs:enumeration value="unavailable"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="CaptureStatus">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="degraded"/>
+      <xs:enumeration value="unavailable"/>
+      <xs:enumeration value="discontinuous"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ObservationStatus">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="present"/>
+      <xs:enumeration value="absent"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="PermissionStatus">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="granted"/>
+      <xs:enumeration value="unknown"/>
+      <xs:enumeration value="not-granted"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="PermissionAction">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="analyze"/>
+      <xs:enumeration value="publish-aggregates"/>
+      <xs:enumeration value="redistribute"/>
+      <xs:enumeration value="redistribute-text"/>
+      <xs:enumeration value="redistribute-media"/>
+      <xs:enumeration value="adapt"/>
+      <xs:enumeration value="synthesize"/>
+      <xs:enumeration value="public-performance"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="PermissionScope">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="material"/>
+      <xs:enumeration value="recording"/>
+      <xs:enumeration value="annotation"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="CreditRole">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="author"/>
+      <xs:enumeration value="performer"/>
+      <xs:enumeration value="publisher"/>
+      <xs:enumeration value="annotator"/>
+      <xs:enumeration value="other"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="CreditStatus">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="known"/>
+      <xs:enumeration value="unknown"/>
+      <xs:enumeration value="disputed"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Format">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="audio"/>
+      <xs:enumeration value="video"/>
+      <xs:enumeration value="audio-video"/>
+      <xs:enumeration value="text"/>
+      <xs:enumeration value="unknown"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Edited">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="yes"/>
+      <xs:enumeration value="no"/>
+      <xs:enumeration value="unknown"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Version">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="0.2"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Occupation">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="research"/>
+      <xs:enumeration value="rehearsal"/>
+      <xs:enumeration value="authoring"/>
+      <xs:enumeration value="education"/>
+      <xs:enumeration value="performance"/>
+      <xs:enumeration value="other"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="Participant">
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="role" type="Role" use="required"/>
+    <xs:attribute name="name" type="xs:string"/>
+    <xs:attribute name="description" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="Participants">
+    <xs:choice minOccurs="1" maxOccurs="unbounded">
+      <xs:element name="participant" type="Participant"/>
+    </xs:choice>
+  </xs:complexType>
+  <xs:complexType name="Subject">
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="type" type="xs:token" use="required"/>
+    <xs:attribute name="label" type="xs:string" use="required"/>
+    <xs:attribute name="uri" type="xs:string"/>
+    <xs:attribute name="citation" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="Subjects">
+    <xs:choice minOccurs="1" maxOccurs="unbounded">
+      <xs:element name="subject" type="Subject"/>
+    </xs:choice>
+  </xs:complexType>
+  <xs:complexType name="Reference">
+    <xs:attribute name="target" type="xs:token" use="required"/>
+    <xs:attribute name="type" type="ReferenceType" use="required"/>
+    <xs:attributeGroup ref="provenance"/>
+  </xs:complexType>
+  <xs:complexType name="Citation">
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="uri" type="xs:string"/>
+    <xs:attribute name="title" type="xs:string"/>
+    <xs:attribute name="edition" type="xs:string"/>
+    <xs:attribute name="locator" type="xs:string"/>
+    <xs:attribute name="description" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="Credit">
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="role" type="CreditRole" use="required"/>
+    <xs:attribute name="status" type="CreditStatus"/>
+    <xs:attribute name="name" type="xs:string"/>
+    <xs:attribute name="target" type="xs:token"/>
+    <xs:attribute name="citation" type="xs:token"/>
+  </xs:complexType>
+  <xs:complexType name="Permission">
+    <xs:attribute name="action" type="PermissionAction" use="required"/>
+    <xs:attribute name="status" type="PermissionStatus" use="required"/>
+    <xs:attribute name="scope" type="PermissionScope"/>
+    <xs:attribute name="target" type="xs:token"/>
+    <xs:attribute name="evidence" type="xs:string"/>
+    <xs:attribute name="conditions" type="xs:string"/>
+    <xs:attribute name="valid-from" type="xs:string"/>
+    <xs:attribute name="valid-until" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="Usage">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="permission" type="Permission"/>
+    </xs:choice>
+    <xs:attribute name="intent" type="Occupation" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="Source">
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="uri" type="xs:anyURI" use="required"/>
+    <xs:attribute name="edition" type="xs:string" use="required"/>
+    <xs:attribute name="duration-ms" type="xs:nonNegativeInteger"/>
+    <xs:attribute name="title" type="xs:string"/>
+    <xs:attribute name="citation" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="PerformanceContext">
+    <xs:attribute name="venue-type" type="xs:string"/>
+    <xs:attribute name="venue" type="xs:string"/>
+    <xs:attribute name="setting" type="xs:string"/>
+    <xs:attribute name="occasion" type="xs:string"/>
+    <xs:attribute name="location" type="xs:string"/>
+    <xs:attribute name="date" type="xs:string"/>
+    <xs:attribute name="amplification" type="xs:string"/>
+    <xs:attribute name="conditions" type="xs:string"/>
+    <xs:attribute name="production-cues" type="xs:string"/>
+    <xs:attribute name="description" type="xs:string"/>
+    <xs:attribute name="audience-size" type="xs:nonNegativeInteger"/>
+  </xs:complexType>
+  <xs:complexType name="RecordingContext">
+    <xs:attribute name="format" type="Format"/>
+    <xs:attribute name="edited" type="Edited"/>
+    <xs:attribute name="description" type="xs:string"/>
+    <xs:attribute name="audio" type="xs:string"/>
+    <xs:attribute name="video" type="xs:string"/>
+    <xs:attribute name="equipment" type="xs:string"/>
+    <xs:attribute name="production-notes" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="Coverage">
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="channel" type="CoverageChannel" use="required"/>
+    <xs:attribute name="status" type="CoverageStatus" use="required"/>
+    <xs:attribute name="type" type="xs:token"/>
+    <xs:attribute name="character" type="xs:NCName"/>
+    <xs:attribute name="start-ms" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="end-ms" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attributeGroup ref="provenance"/>
+  </xs:complexType>
+  <xs:complexType name="CaptureIssue">
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="start-ms" type="xs:nonNegativeInteger"/>
+    <xs:attribute name="end-ms" type="xs:nonNegativeInteger"/>
+    <xs:attribute name="channel" type="CaptureChannel" use="required"/>
+    <xs:attribute name="status" type="CaptureStatus" use="required"/>
+    <xs:attribute name="type" type="xs:token" use="required"/>
+    <xs:attribute name="character" type="xs:NCName"/>
+    <xs:attribute name="at-ms" type="xs:nonNegativeInteger"/>
+    <xs:attributeGroup ref="provenance"/>
+    <xs:attribute name="description" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ObservedPause">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="reference" type="Reference"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="character" type="xs:NCName" use="required"/>
+    <xs:attribute name="start-ms" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="end-ms" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attributeGroup ref="provenance"/>
+    <xs:attributeGroup ref="links"/>
+  </xs:complexType>
+  <xs:complexType name="AudienceResponse">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="reference" type="Reference"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="character" type="xs:NCName" use="required"/>
+    <xs:attribute name="start-ms" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="end-ms" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attributeGroup ref="provenance"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attribute name="type" type="xs:token" use="required"/>
+    <xs:attribute name="status" type="ObservationStatus"/>
+  </xs:complexType>
+  <xs:complexType name="Action">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="reference" type="Reference"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="character" type="xs:NCName" use="required"/>
+    <xs:attribute name="start-ms" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="end-ms" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attributeGroup ref="provenance"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attribute name="type" type="xs:token" use="required"/>
+    <xs:attribute name="status" type="ObservationStatus"/>
+    <xs:attribute name="description" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="Events">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="pause" type="ObservedPause"/>
+      <xs:element name="audience-response" type="AudienceResponse"/>
+      <xs:element name="action" type="Action"/>
+      <xs:element name="capture-issue" type="CaptureIssue"/>
+    </xs:choice>
+  </xs:complexType>
+  <xs:complexType name="ScriptPause">
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="ms" type="xs:nonNegativeInteger" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="React">
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="after" type="xs:token"/>
+    <xs:attribute name="delay" type="xs:token"/>
+    <xs:attribute name="character" type="xs:NCName" use="required"/>
+    <xs:attribute name="emote" type="xs:token" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="Emote">
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="after" type="xs:token"/>
+    <xs:attribute name="delay" type="xs:token"/>
+    <xs:attribute name="character" type="xs:NCName" use="required"/>
+    <xs:attribute name="type" type="xs:token" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="Sfx">
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="after" type="xs:token"/>
+    <xs:attribute name="delay" type="xs:token"/>
+    <xs:attribute name="character" type="xs:NCName"/>
+    <xs:attribute name="asset" type="xs:string" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="Look">
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="after" type="xs:token"/>
+    <xs:attribute name="delay" type="xs:token"/>
+    <xs:attribute name="character" type="xs:NCName" use="required"/>
+    <xs:attribute name="target" type="xs:string" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="Hold">
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attribute name="after" type="xs:token"/>
+    <xs:attribute name="delay" type="xs:token"/>
+    <xs:attribute name="character" type="xs:NCName"/>
+    <xs:attribute name="ms" type="xs:nonNegativeInteger" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="ScriptSpan" mixed="true">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="attitude" type="ScriptAttitude"/>
+      <xs:element name="delivery" type="ScriptDelivery"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="pause" type="ScriptPause"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attribute name="intent" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ScriptAttitude" mixed="true">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="setup" type="ScriptSpan"/>
+      <xs:element name="misdirect" type="ScriptSpan"/>
+      <xs:element name="punch" type="ScriptSpan"/>
+      <xs:element name="tag" type="ScriptSpan"/>
+      <xs:element name="callback" type="ScriptSpan"/>
+      <xs:element name="button" type="ScriptSpan"/>
+      <xs:element name="premise" type="ScriptSpan"/>
+      <xs:element name="topper" type="ScriptSpan"/>
+      <xs:element name="attitude" type="ScriptAttitude"/>
+      <xs:element name="delivery" type="ScriptDelivery"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="pause" type="ScriptPause"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attribute name="tone" type="xs:string"/>
+    <xs:attribute name="ire" type="xs:string"/>
+    <xs:attribute name="irony" type="xs:string"/>
+    <xs:attribute name="energy" type="xs:string"/>
+    <xs:attribute name="confidence" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ScriptDelivery" mixed="true">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="setup" type="ScriptSpan"/>
+      <xs:element name="misdirect" type="ScriptSpan"/>
+      <xs:element name="punch" type="ScriptSpan"/>
+      <xs:element name="tag" type="ScriptSpan"/>
+      <xs:element name="callback" type="ScriptSpan"/>
+      <xs:element name="button" type="ScriptSpan"/>
+      <xs:element name="premise" type="ScriptSpan"/>
+      <xs:element name="topper" type="ScriptSpan"/>
+      <xs:element name="attitude" type="ScriptAttitude"/>
+      <xs:element name="delivery" type="ScriptDelivery"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="pause" type="ScriptPause"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attribute name="pitch" type="xs:string"/>
+    <xs:attribute name="volume" type="xs:string"/>
+    <xs:attribute name="pace" type="xs:string"/>
+    <xs:attribute name="rhythm" type="xs:string"/>
+    <xs:attribute name="inflection" type="xs:string"/>
+    <xs:attribute name="emphasis" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ScriptLine" mixed="true">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="setup" type="ScriptSpan"/>
+      <xs:element name="misdirect" type="ScriptSpan"/>
+      <xs:element name="punch" type="ScriptSpan"/>
+      <xs:element name="tag" type="ScriptSpan"/>
+      <xs:element name="callback" type="ScriptSpan"/>
+      <xs:element name="button" type="ScriptSpan"/>
+      <xs:element name="premise" type="ScriptSpan"/>
+      <xs:element name="topper" type="ScriptSpan"/>
+      <xs:element name="attitude" type="ScriptAttitude"/>
+      <xs:element name="delivery" type="ScriptDelivery"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="pause" type="ScriptPause"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attribute name="character" type="xs:NCName" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="ScriptBeat">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="line" type="ScriptLine"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="credit" type="Credit"/>
+      <xs:element name="pause" type="ScriptPause"/>
+      <xs:element name="react" type="React"/>
+      <xs:element name="emote" type="Emote"/>
+      <xs:element name="sfx" type="Sfx"/>
+      <xs:element name="look" type="Look"/>
+      <xs:element name="hold" type="Hold"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attribute name="intent" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ScriptJoke">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="line" type="ScriptLine"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="credit" type="Credit"/>
+      <xs:element name="pause" type="ScriptPause"/>
+      <xs:element name="react" type="React"/>
+      <xs:element name="emote" type="Emote"/>
+      <xs:element name="sfx" type="Sfx"/>
+      <xs:element name="look" type="Look"/>
+      <xs:element name="hold" type="Hold"/>
+      <xs:element name="beat" type="ScriptBeat"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attribute name="form" type="xs:string"/>
+    <xs:attribute name="intent" type="xs:string"/>
+    <xs:attribute name="target" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ScriptBit">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="line" type="ScriptLine"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="credit" type="Credit"/>
+      <xs:element name="pause" type="ScriptPause"/>
+      <xs:element name="react" type="React"/>
+      <xs:element name="emote" type="Emote"/>
+      <xs:element name="sfx" type="Sfx"/>
+      <xs:element name="look" type="Look"/>
+      <xs:element name="hold" type="Hold"/>
+      <xs:element name="beat" type="ScriptBeat"/>
+      <xs:element name="joke" type="ScriptJoke"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attribute name="premise" type="xs:string"/>
+    <xs:attribute name="arc" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ScriptScene">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="line" type="ScriptLine"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="credit" type="Credit"/>
+      <xs:element name="pause" type="ScriptPause"/>
+      <xs:element name="react" type="React"/>
+      <xs:element name="emote" type="Emote"/>
+      <xs:element name="sfx" type="Sfx"/>
+      <xs:element name="look" type="Look"/>
+      <xs:element name="hold" type="Hold"/>
+      <xs:element name="beat" type="ScriptBeat"/>
+      <xs:element name="joke" type="ScriptJoke"/>
+      <xs:element name="bit" type="ScriptBit"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+  </xs:complexType>
+  <xs:complexType name="Routine">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="line" type="ScriptLine"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="credit" type="Credit"/>
+      <xs:element name="pause" type="ScriptPause"/>
+      <xs:element name="react" type="React"/>
+      <xs:element name="emote" type="Emote"/>
+      <xs:element name="sfx" type="Sfx"/>
+      <xs:element name="look" type="Look"/>
+      <xs:element name="hold" type="Hold"/>
+      <xs:element name="beat" type="ScriptBeat"/>
+      <xs:element name="joke" type="ScriptJoke"/>
+      <xs:element name="bit" type="ScriptBit"/>
+      <xs:element name="scene" type="ScriptScene"/>
+      <xs:element name="participants" type="Participants"/>
+      <xs:element name="references" type="Subjects"/>
+      <xs:element name="citation" type="Citation"/>
+      <xs:element name="usage" type="Usage"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="version" type="Version" use="required"/>
+    <xs:attribute name="material-ref" type="xs:anyURI"/>
+  </xs:complexType>
+  <xs:element name="routine" type="Routine"/>
+  <xs:complexType name="ObservedSpan" mixed="true">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="attitude" type="ObservedAttitude"/>
+      <xs:element name="delivery" type="ObservedDelivery"/>
+      <xs:element name="reference" type="Reference"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attributeGroup ref="interval"/>
+    <xs:attributeGroup ref="provenance"/>
+    <xs:attribute name="intent" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ObservedAttitude" mixed="true">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="setup" type="ObservedSpan"/>
+      <xs:element name="misdirect" type="ObservedSpan"/>
+      <xs:element name="punch" type="ObservedSpan"/>
+      <xs:element name="tag" type="ObservedSpan"/>
+      <xs:element name="callback" type="ObservedSpan"/>
+      <xs:element name="button" type="ObservedSpan"/>
+      <xs:element name="premise" type="ObservedSpan"/>
+      <xs:element name="topper" type="ObservedSpan"/>
+      <xs:element name="attitude" type="ObservedAttitude"/>
+      <xs:element name="delivery" type="ObservedDelivery"/>
+      <xs:element name="reference" type="Reference"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attributeGroup ref="interval"/>
+    <xs:attributeGroup ref="provenance"/>
+    <xs:attribute name="tone" type="xs:string"/>
+    <xs:attribute name="ire" type="xs:string"/>
+    <xs:attribute name="irony" type="xs:string"/>
+    <xs:attribute name="energy" type="xs:string"/>
+    <xs:attribute name="confidence" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ObservedDelivery" mixed="true">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="setup" type="ObservedSpan"/>
+      <xs:element name="misdirect" type="ObservedSpan"/>
+      <xs:element name="punch" type="ObservedSpan"/>
+      <xs:element name="tag" type="ObservedSpan"/>
+      <xs:element name="callback" type="ObservedSpan"/>
+      <xs:element name="button" type="ObservedSpan"/>
+      <xs:element name="premise" type="ObservedSpan"/>
+      <xs:element name="topper" type="ObservedSpan"/>
+      <xs:element name="attitude" type="ObservedAttitude"/>
+      <xs:element name="delivery" type="ObservedDelivery"/>
+      <xs:element name="reference" type="Reference"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attributeGroup ref="interval"/>
+    <xs:attributeGroup ref="provenance"/>
+    <xs:attribute name="pitch" type="xs:string"/>
+    <xs:attribute name="volume" type="xs:string"/>
+    <xs:attribute name="pace" type="xs:string"/>
+    <xs:attribute name="rhythm" type="xs:string"/>
+    <xs:attribute name="inflection" type="xs:string"/>
+    <xs:attribute name="emphasis" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ObservedLine" mixed="true">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="setup" type="ObservedSpan"/>
+      <xs:element name="misdirect" type="ObservedSpan"/>
+      <xs:element name="punch" type="ObservedSpan"/>
+      <xs:element name="tag" type="ObservedSpan"/>
+      <xs:element name="callback" type="ObservedSpan"/>
+      <xs:element name="button" type="ObservedSpan"/>
+      <xs:element name="premise" type="ObservedSpan"/>
+      <xs:element name="topper" type="ObservedSpan"/>
+      <xs:element name="attitude" type="ObservedAttitude"/>
+      <xs:element name="delivery" type="ObservedDelivery"/>
+      <xs:element name="reference" type="Reference"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attributeGroup ref="interval"/>
+    <xs:attributeGroup ref="provenance"/>
+    <xs:attribute name="character" type="xs:NCName" use="required"/>
+    <xs:attribute name="text-status" type="TextStatus"/>
+  </xs:complexType>
+  <xs:complexType name="ObservedBeat">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="line" type="ObservedLine"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="credit" type="Credit"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attributeGroup ref="interval"/>
+    <xs:attributeGroup ref="provenance"/>
+    <xs:attribute name="intent" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ObservedJoke">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="line" type="ObservedLine"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="credit" type="Credit"/>
+      <xs:element name="beat" type="ObservedBeat"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attributeGroup ref="interval"/>
+    <xs:attributeGroup ref="provenance"/>
+    <xs:attribute name="form" type="xs:string"/>
+    <xs:attribute name="intent" type="xs:string"/>
+    <xs:attribute name="target" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ObservedBit">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="line" type="ObservedLine"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="credit" type="Credit"/>
+      <xs:element name="beat" type="ObservedBeat"/>
+      <xs:element name="joke" type="ObservedJoke"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attributeGroup ref="interval"/>
+    <xs:attributeGroup ref="provenance"/>
+    <xs:attribute name="premise" type="xs:string"/>
+    <xs:attribute name="arc" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="ObservedScene">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="line" type="ObservedLine"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="credit" type="Credit"/>
+      <xs:element name="beat" type="ObservedBeat"/>
+      <xs:element name="joke" type="ObservedJoke"/>
+      <xs:element name="bit" type="ObservedBit"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID"/>
+    <xs:attributeGroup ref="links"/>
+    <xs:attributeGroup ref="interval"/>
+    <xs:attributeGroup ref="provenance"/>
+  </xs:complexType>
+  <xs:complexType name="Transcript">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="line" type="ObservedLine"/>
+      <xs:element name="reference" type="Reference"/>
+      <xs:element name="credit" type="Credit"/>
+      <xs:element name="beat" type="ObservedBeat"/>
+      <xs:element name="joke" type="ObservedJoke"/>
+      <xs:element name="bit" type="ObservedBit"/>
+      <xs:element name="scene" type="ObservedScene"/>
+      <xs:element name="participants" type="Participants"/>
+      <xs:element name="references" type="Subjects"/>
+      <xs:element name="citation" type="Citation"/>
+      <xs:element name="usage" type="Usage"/>
+      <xs:element name="source" type="Source"/>
+      <xs:element name="performance-context" type="PerformanceContext"/>
+      <xs:element name="recording-context" type="RecordingContext"/>
+      <xs:element name="coverage" type="Coverage"/>
+      <xs:element name="events" type="Events"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="version" type="Version" use="required"/>
+    <xs:attribute name="material-ref" type="xs:anyURI"/>
+    <xs:attributeGroup ref="provenance"/>
+  </xs:complexType>
+  <xs:element name="transcript" type="Transcript"/>
+</xs:schema>
