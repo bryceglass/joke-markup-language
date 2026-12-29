@@ -1,0 +1,180 @@
+import { parseJml } from "../../packages/parser/index.js";
+import { projectTranscript } from "../../packages/model/index.js";
+
+const $ = id => document.getElementById(id);
+const fixtureBase = "../../proposals/examples/transcript-analysis/";
+let snapshot, items, selectedKey = null, cursorMs = 0, extent = 0, mediaUrl = null, loadGeneration = 0;
+const media = $("media");
+const clock = ms => `${(ms / 1000).toFixed(3)} s`;
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function timeText(time) {
+  if (time.kind === "interval") return clock(time.startMs) + " – " + clock(time.endMs);
+  if (time.kind === "point") return "Edit at " + clock(time.atMs);
+  return time.kind === "invalid" ? "Invalid time (not plotted)" : "Untimed";
+}
+function titleFor(item) {
+  return [item.character, item.label, item.status === "absent" ? "absent" : null, item.pending ? "suggested" : null].filter(Boolean).join(" · ");
+}
+function detachMedia() {
+  media.pause(); media.removeAttribute("src"); media.load();
+  if (mediaUrl) URL.revokeObjectURL(mediaUrl);
+  mediaUrl = null; $("media-panel").hidden = true; $("media-file").value = "";
+}
+function mediaMessage() {
+  if (!mediaUrl) return;
+  let message = "Local file only. Confirm that it is the exact referenced recording edition; this preview does not verify identity or rights.";
+  if (Number.isFinite(media.duration) && snapshot?.source?.durationMs !== null && snapshot?.source?.durationMs !== undefined) {
+    if (Math.abs(media.duration * 1000 - snapshot.source.durationMs) > 100) {
+      message += " Duration differs from the cited source; timing may not match.";
+    }
+  }
+  $("media-status").textContent = message;
+}
+function setCursor(ms, seek = false) {
+  cursorMs = Math.max(0, Math.min(extent, Math.round(ms)));
+  $("clock").textContent = clock(cursorMs);
+  $("scrub").value = String(cursorMs);
+  $("timeline").style.setProperty("--cursor", extent ? `${cursorMs / extent * 100}%` : "0%");
+  if (seek && mediaUrl && Number.isFinite(media.duration) && cursorMs / 1000 <= media.duration) media.currentTime = cursorMs / 1000;
+}
+function inspect(item) {
+  selectedKey = item.key;
+  const panel = $("inspector");
+  panel.replaceChildren(el("h2", titleFor(item)), el("p", timeText(item.time), "muted"));
+  const text = item.text;
+  if (text !== null && text.trim()) panel.append(el("p", text.trim(), "note"));
+  else if (item.textStatus === "omitted") panel.append(el("p", "Spoken text omitted.", "muted"));
+  const fields = [["ID", item.id ?? "Not assigned"], ["Review", item.pending ? "Suggested (pending)" : item.reviewStatus],
+    ["Certainty", item.certainty ?? "Unspecified"], ["Text", item.textStatus], ["Method", item.method], ["Annotator", item.annotator]];
+  const dl = el("dl");
+  const row = (key, value) => { if (value !== null && value !== undefined) dl.append(el("dt", key), el("dd", String(value))); };
+  fields.forEach(([k, v]) => row(k, v));
+  panel.append(dl);
+  if (item.references.length) {
+    panel.append(el("h3", "References"));
+    for (const link of item.references) {
+      const target = items.get(link.targetKey);
+      const description = `${link.target} · ${link.kind ?? "unspecified"} · ${link.certainty ?? "uncertain/unspecified"}${link.pending ? " · pending" : ""} · ${link.resolution}`;
+      const button = el(target ? "button" : "p", description, target ? "link-button" : "muted");
+      if (target) button.addEventListener("click", () => select(target));
+      panel.append(button);
+    }
+  }
+  panel.append(el("h3", "Source attributes"));
+  const raw = el("dl");
+  for (const [k,v] of Object.entries(item.attributes)) raw.append(el("dt", k), el("dd", v));
+  panel.append(raw);
+  document.querySelectorAll(".event").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.key === selectedKey)));
+}
+function select(item) {
+  inspect(item);
+  if (item.time.kind === "interval") setCursor(item.time.startMs, true);
+  if (item.time.kind === "point") setCursor(item.time.atMs, true);
+}
+function renderTracks() {
+  const timeline = $("timeline");
+  timeline.replaceChildren(); $("untimed").replaceChildren();
+  const ruler = el("div", undefined, "track ruler");
+  ruler.append(el("div", "Source time", "track-label"));
+  const ticks = el("div", undefined, "track-lane");
+  for (let n=0;n<=4;n++) {
+    const tick = el("span", (extent*n/4000).toFixed(2) + "s", "tick");
+    tick.style.left = n*25+"%"; ticks.append(tick);
+  }
+  ruler.append(ticks); timeline.append(ruler);
+  let untimedCount=0;
+  for (const track of snapshot.tracks) {
+    const row = el("div", undefined, "track"), label = el("div", track.label, "track-label");
+    const plotted = track.items.filter(item => ["interval","point"].includes(item.time.kind));
+    const other = track.items.filter(item => !plotted.includes(item));
+    label.append(el("small", plotted.length + " timed" + (other.length ? ` · ${other.length} not plotted` : "")));
+    const lane = el("div", undefined, "track-lane");
+    const laneEnds = [];
+    const timeStart = item => item.time.kind === "point" ? item.time.atMs : item.time.startMs;
+    const timeEnd = item => item.time.kind === "point" ? item.time.atMs : item.time.endMs;
+    for (const item of plotted.slice().sort((a,b)=>timeStart(a)-timeStart(b))) {
+      const start=timeStart(item), end=timeEnd(item);
+      const visualEnd = Math.max(end, start + extent*.012);
+      let line = laneEnds.findIndex(value=>value<=start);
+      if (line<0) line=laneEnds.length;
+      laneEnds[line]=visualEnd;
+      const button = el("button", item.time.kind === "point" ? "" : titleFor(item), "event");
+      button.type = "button"; button.dataset.key=item.key; button.dataset.track=track.id;
+      button.dataset.pending=String(item.pending); button.dataset.status=item.status ?? "";
+      button.dataset.time=item.time.kind;
+      button.setAttribute("aria-label", titleFor(item) + " · " + timeText(item.time));
+      button.setAttribute("aria-pressed", "false"); button.title=button.getAttribute("aria-label");
+      button.style.setProperty("--start", (extent ? start/extent*100 : 0)+"%");
+      button.style.setProperty("--width", (extent ? (end-start)/extent*100 : 0)+"%");
+      button.style.setProperty("--row", (line*27+5)+"px");
+      button.addEventListener("click", ()=>select(item)); lane.append(button);
+    }
+    lane.style.height=Math.max(32,laneEnds.length*27+10)+"px";
+    row.append(label,lane); timeline.append(row);
+    for (const item of other) {
+      untimedCount++;
+      const button=el("button", titleFor(item) + " · " + timeText(item.time), "untimed-button");
+      button.type="button"; button.addEventListener("click",()=>select(item)); $("untimed").append(button);
+    }
+  }
+  $("untimed-summary").textContent=`Untimed / unplottable annotations (${untimedCount})`;
+  $("untimed-panel").hidden=untimedCount===0;
+}
+function show(xml, label) {
+  const ast=parseJml(xml);
+  const next=projectTranscript(ast);
+  detachMedia();
+  snapshot=next;
+  items=new Map(snapshot.tracks.flatMap(track=>track.items).map(item=>[item.key,item]));
+  const ends=Array.from(items.values(), item=>item.time.kind==="interval"?item.time.endMs:item.time.kind==="point"?item.time.atMs:0);
+  let observedEnd=0; for (const end of ends) observedEnd=Math.max(observedEnd,end);
+  extent=Math.max(snapshot.source?.durationMs ?? 0,observedEnd);
+  $("title").textContent=snapshot.source?.title || snapshot.id || label;
+  $("source").textContent=snapshot.source ? `${snapshot.source.uri} · Edition: ${snapshot.source.edition}` : "No unique source edition declared.";
+  const ctx = snapshot.performanceContext[0] || {};
+  $("context").textContent=[ctx["venue-type"],ctx.setting,ctx.occasion, snapshot.recordingContext[0]?.format].filter(Boolean).join(" · ");
+  const flags=[ "Read-only preview. Parsing is not schema/semantic validation." ];
+  if (snapshot.source?.uri?.startsWith("urn:jml:synthetic:")) flags.push("Synthetic example — no associated recording.");
+  if (!extent) flags.push("No source duration or timed observations.");
+  else if (snapshot.source?.durationMs == null) flags.push("Scale ends at latest plotted observation, not recording length.");
+  else if (observedEnd > snapshot.source.durationMs) flags.push("An annotation exceeds the declared source duration.");
+  if(snapshot.diagnostics.length) flags.push(`${snapshot.diagnostics.length} projection warning(s).`);
+  $("notice").textContent=flags.join(" ");
+  $("scrub").max=String(extent || 1); $("scrub").disabled=!extent;
+  $("inspector").replaceChildren(el("p","Select an observation to inspect its details.","muted"));
+  renderTracks(); selectedKey=null; setCursor(0);
+}
+async function loadFixture(name) {
+  const generation=++loadGeneration;
+  try {
+    const response=await fetch(fixtureBase + name + ".jml");
+    if(!response.ok) throw new Error("Unable to load example.");
+    const xml=await response.text();
+    if(generation===loadGeneration) show(xml,name);
+  } catch(error) { if(generation===loadGeneration) $("notice").textContent=`Unable to load: ${error.message}. Previous view retained.`; }
+}
+$("fixture").addEventListener("change",e=>loadFixture(e.target.value));
+$("jml-file").addEventListener("change",async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  const generation=++loadGeneration;
+  if(file.size > 10*1024*1024) { $("notice").textContent="JML file exceeds the 10 MB preview limit."; return; }
+  try { const xml=await file.text(); if(generation===loadGeneration) { show(xml,file.name); $("fixture").value="local"; } }
+  catch(error) { if(generation===loadGeneration) $("notice").textContent=`Unable to load: ${error.message}. Previous view retained.`; }
+  finally { e.target.value=""; }
+});
+$("scrub").addEventListener("input",e=>setCursor(Number(e.target.value),true));
+$("media-file").addEventListener("change",e=>{
+  const file=e.target.files[0]; if(!file || !snapshot) return;
+  detachMedia(); mediaUrl=URL.createObjectURL(file); media.src=mediaUrl; $("media-panel").hidden=false; mediaMessage();
+});
+media.addEventListener("loadedmetadata",mediaMessage);
+media.addEventListener("timeupdate",()=>{ if(mediaUrl) setCursor(media.currentTime*1000); });
+media.addEventListener("error",()=>{ if(mediaUrl) $("media-status").textContent="Browser could not decode this media file."; });
+$("detach").addEventListener("click",detachMedia);
+window.addEventListener("pagehide",()=>{ if(mediaUrl) URL.revokeObjectURL(mediaUrl); });
+loadFixture("calendar-a");

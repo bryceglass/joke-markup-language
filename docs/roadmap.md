@@ -13,7 +13,7 @@
 - [ ] Valid/invalid conformance fixtures
 
 ## Milestone 2: Tools
-- [ ] Parser and validator
+- [ ] Parser and validator (first draft implementations exist; integration/further conformance pending)
 - [ ] Renderer-neutral event compiler
 - [ ] Speech and emotion adapters
 
@@ -31,12 +31,15 @@ See [JEP — documenting comedy performances](../proposals/transcript-analysis-v
 - [x] First provisional [grammar and schema](../spec/jml-0.2.md), migrated Smart Porch example, and explicit validation boundary; preserve v0.1.
 - [ ] Refine grammar and namespace policy from pilot use; complete timing/inheritance and migration coverage (#1, #2).
 - [x] First offline XSD + semantic validation harness and regression tests.
-- [ ] Implement portable parser/AST and renderer-neutral compiler (#3, #4); preserve mixed content, overlap, unknowns and separate script instructions from transcript observations.
+- [x] Browser-first XML parser, logical XML round-trip and portable JSON AST; pure transcript projection preserves mixed content, overlap, unknowns and independent tracks (#3, #4).
+- [ ] Native browser integration verification, source spans/Node backend as needed; full renderer-neutral routine compiler and scheduling (#2, #4).
 - [x] Validate original synthetic Rosetta Stone examples and add valid/invalid fixtures.
 - [ ] Refine attribution, rights, licensing and governance (#5, #6).
 
 ### 2. Machine-assisted annotation
-- [ ] Build a small media-synchronized editor/CLI with suggested speech, timings, events, structural labels and references; human accepts, corrects or rejects suggestions.
+- [x] Implement first read-only [transcript workbench preview](../apps/annotator/README.md) consuming shared model, with timeline, inspector and optional local media. Browser integration verification still pending.
+- [ ] Test preview in a native browser; add editing, export and validation on original/authorized material.
+- [ ] Add suggestions for speech, timings, events, structural labels and references; human accepts, corrects or rejects suggestions.
 - [ ] Use whole-performance context to suggest earlier themes and later callbacks, with independent link certainty; track machine suggestion vs human review.
 - [ ] Surface capture-integrity and coverage tracks, partial/omitted speech, negative observations and unresolved rights; test with original or authorized recordings.
 - [ ] Improve the evolving specification by using it; prioritize practical usability before freezing the grammar.
