@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JML · Transcript workbench</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div><h1>Transcript workbench</h1><p>JML 0.2 · Preview</p></div>
+    <div class="controls">
+      <label>Example<select id="fixture">
+        <option value="local" disabled hidden>Local transcript</option>
+        <option value="calendar-a" selected>Calendar · Take A</option>
+        <option value="calendar-b">Calendar · Take B</option>
+        <option value="package">Package · Callback</option>
+        <option value="duo">Dialogue · Capture gaps</option>
+      </select></label>
+      <label class="file-button">Open JML<input id="jml-file" type="file" accept=".jml,.xml,application/xml,text/xml"></label>
+      <label class="file-button">Attach local media<input id="media-file" type="file" accept="audio/*,video/*"></label>
+    </div>
+  </header>
+  <main>
+    <section class="source-panel" aria-label="Source information">
+      <div class="source-details"><h2 id="title">Loading example…</h2><p id="source"></p><p id="context"></p></div>
+      <p class="notice" id="notice" role="status">Read-only preview. Parsing is not validation.</p>
+    </section>
+    <div id="media-panel" hidden>
+      <video id="media" controls preload="metadata" playsinline></video>
+      <div><h2>Local media</h2><p id="media-status" role="status"></p><button type="button" id="detach">Detach</button></div>
+    </div>
+    <div class="workbench">
+      <section class="timeline-panel" aria-label="Transcript timeline">
+        <div class="section-head"><h2>Timeline</h2><output id="clock">0.000 s</output></div>
+        <div class="legend" aria-label="Annotation styles">
+          <span><i class="swatch present"></i> Recorded</span>
+          <span><i class="swatch absent"></i> Explicit absence</span>
+          <span><i class="swatch pending"></i> Suggested</span>
+          <span><i class="swatch impairment"></i> Capture issue</span>
+        </div>
+        <div class="timeline-scroll">
+          <div id="timeline">
+            <div class="track scrub-row">
+              <div class="track-label"><label for="scrub">Playhead</label></div>
+              <div class="track-lane scrub-lane" id="scrub-lane">
+                <span class="scrub-rail" aria-hidden="true"></span>
+                <span id="scrub-thumb" class="scrub-thumb" aria-hidden="true"></span>
+                <input id="scrub" type="range" min="0" max="1" value="0" step="1" disabled>
+              </div>
+            </div>
+            <div id="timeline-tracks"></div>
+          </div>
+        </div>
+        <details id="untimed-panel"><summary id="untimed-summary">Untimed annotations</summary><div id="untimed"></div></details>
+      </section>
+      <div class="workbench-sidebar">
+        <section class="transcript-panel" aria-label="Synchronized transcript">
+          <div class="section-head transcript-heading">
+            <h2>Transcript</h2>
+            <label class="follow-control"><input type="checkbox" id="follow-transcript" checked> Follow playhead</label>
+          </div>
+          <p id="transcript-status" class="transcript-status">No transcript loaded.</p>
+          <div id="transcript-lines" class="transcript-lines" role="group" aria-label="Spoken lines"></div>
+        </section>
+        <aside class="inspector" aria-label="Annotation inspector">
+          <h2>Annotation</h2>
+          <div id="inspector"><p class="muted">Select an observation to inspect its details.</p></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

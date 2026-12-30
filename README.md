@@ -44,6 +44,8 @@ The semantic elements describe *what the comedy is doing*. Optional delivery and
 - [Design principles](docs/design-principles.md)
 - [Prior art and interoperability](docs/prior-art.md)
 - [Example JML routine](examples/smart-porch.jml)
+- [Reference tool architecture and data model](docs/architecture.md)
+- [Transcript workbench preview](apps/annotator/README.md)
 - [Roadmap](docs/roadmap.md)
 - [Contributing](CONTRIBUTING.md)
 - [Enhancement proposals](proposals/README.md)

@@ -1,0 +1,14 @@
+{
+  "name": "jml-pilot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/js/core.test.js",
+    "preview": "python -m http.server 8000 --bind 127.0.0.1",
+    "test:browser": "node --test tests/js/browser.test.js",
+    "test:all": "npm test && npm run test:browser"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
