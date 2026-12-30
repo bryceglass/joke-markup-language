@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import { parseJml, serializeJml } from "../../packages/parser/index.js";
 import { timeOf, extractLines, projectTranscript } from "../../packages/model/index.js";
+import { speechGroups, layoutTimedItems } from "../../apps/annotator/timeline-layout.js";
 
 const root=new URL("../../",import.meta.url);
 const fixtureRoot="proposals/examples/transcript-analysis/";
@@ -133,4 +134,41 @@ test("serializer escapes changed content and rejects invalid names",()=>{
   assert.equal(decoded.root.children[0].attributes.character,'c" &\t\n');
   line.name='line><fake';
   assert.throws(()=>serializeJml(ast),{code:"XML_NAME"});
+});
+
+test("Dialogue speakers retain fixed, separately labeled slices throughout the performance",()=>{
+  const v=view("duo");
+  const groups=speechGroups(track(v,"speech"),v.participants);
+  assert.deepEqual(groups.map(g=>[g.character,g.label]),[
+    ["a","a · First comic"],["b","b · Second comic"],["crowd","crowd"]
+  ]);
+  assert.deepEqual(groups.map(g=>g.items.map(i=>i.id)),[["l1","l3","l5"],["l2","l4"],["heckle"]]);
+  const layouts=groups.map(g=>layoutTimedItems(g.items,v.source.durationMs,{speech:true}));
+  assert.deepEqual(layouts.map(l=>l.placements.map(p=>[p.item.id,p.line,p.start,p.end])),[
+    [["l1",0,400,2000],["l3",0,3400,4200]],
+    [["l2",0,1800,3300],["l4",0,4400,5700]],
+    [["heckle",0,6000,6500]]
+  ]);
+});
+test("speaker layout handles many speakers, untimed lines, duplicate display names and missing declarations",()=>{
+  const make=(character,id,startMs,endMs)=>({character,id,time:startMs==null?{kind:"untimed"}:{kind:"interval",startMs,endMs}});
+  const observations=[
+    make("b","b1",0,100),make("x","x1",5,20),make(null,"u",10,50),
+    make("a","a1",100,200),make("b","b2",110,200),make("z","z1",null,null)
+  ];
+  const groups=speechGroups(observations,[{id:"a",name:"Same"},{id:"b",name:"Same"},{id:"silent"}]);
+  assert.deepEqual(groups.map(g=>g.character),["a","b","x","z",null]);
+  assert.deepEqual(groups.map(g=>g.label),["a · Same","b · Same","x","z","Unspecified speaker"]);
+  assert.equal(groups.flatMap(g=>g.items).length,observations.length);
+  assert.equal(layoutTimedItems(groups[3].items,200,{speech:true}).rowCount,0);
+  // Adjacent, very short observations must not change a speaker's lane.
+  const adjacent=[make("a","short1",0,1),make("a","short2",1,2)];
+  assert.deepEqual(layoutTimedItems(adjacent,1000,{speech:true}).placements.map(p=>p.line),[0,0]);
+});
+test("overlapping observations from one speaker can stack locally, not displace other speakers",()=>{
+  const line=(character,id,startMs,endMs)=>({character,id,time:{kind:"interval",startMs,endMs}});
+  const observations=[line("a","a1",0,80),line("a","a2",20,50),line("b","b1",25,90),line("b","b2",100,120)];
+  const groups=speechGroups(observations,[{id:"a"},{id:"b"}]);
+  assert.deepEqual(groups.map(g=>layoutTimedItems(g.items,120,{speech:true}).placements.map(p=>p.line)),[[0,1],[0,0]]);
+  assert.deepEqual(groups.map(g=>layoutTimedItems(g.items,120,{speech:true}).rowCount),[2,1]);
 });

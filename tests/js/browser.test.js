@@ -171,8 +171,23 @@ test("preview loads local example, preserves overlapping lanes and exposes absen
   await page.waitForFunction(()=>document.querySelector("#title")?.textContent.includes("Dialogue exchange"));
   const lines=page.locator('.event[data-track="speech"]');
   assert.equal(await lines.count(),5);
-  const tops=await lines.evaluateAll(nodes=>nodes.slice(0,2).map(n=>n.style.getPropertyValue("--row")));
-  assert.notEqual(tops[0],tops[1],"overlapping speakers occupy different lanes");
+  const slices=page.locator(".speech-subtrack");
+  assert.deepEqual(await slices.evaluateAll(rows=>rows.map(row=>row.dataset.speaker)),["a","b","crowd"]);
+  assert.match(await slices.nth(0).innerText(),/First comic/);
+  assert.match(await slices.nth(1).innerText(),/Second comic/);
+  const positions=await lines.evaluateAll(nodes=>nodes.map(n=>({
+    speaker:n.closest("[data-speaker]").dataset.speaker,
+    top:n.getBoundingClientRect().top,
+  })));
+  const a=positions.filter(p=>p.speaker==="a"), b=positions.filter(p=>p.speaker==="b"), crowd=positions.find(p=>p.speaker==="crowd");
+  assert.equal(a.length,2);
+  assert.equal(b.length,2);
+  assert.equal(a[0].top,a[1].top,"A remains in the same horizontal slice");
+  assert.equal(b[0].top,b[1].top,"B remains in the same horizontal slice after overlap ends");
+  assert.ok(a[0].top < b[0].top && b[0].top < crowd.top,"speaker slices follow declaration order");
+  await slices.nth(1).locator(".event").last().click();
+  assert.equal(await page.locator("#clock").innerText(),"4.400 s");
+  assert.match(await page.locator("#inspector").innerText(),/different office/);
   await page.locator('.event[data-status="absent"]').click();
   assert.match(await page.locator("#inspector").innerText(),/absent/);
   assert.equal(await page.locator("#clock").innerText(),"3.300 s");

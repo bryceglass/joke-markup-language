@@ -47,6 +47,10 @@ main { max-width:1500px; padding:20px 24px 40px; margin:auto; }
 .track:last-child { border-bottom:0; }
 .track-label { padding:9px 9px; background:#f3f6f8; font-size:.76rem; line-height:1.35; border-right:1px solid var(--border); font-weight:600; overflow-wrap:anywhere; }
 .track-label small { display:block; color:var(--muted); font-weight:400; }
+.speech-heading .track-label, .speech-heading .track-lane { background:#e7eef3; min-height:26px; }
+.speech-heading .track-label { padding:6px 9px; }
+.speech-subtrack .track-label { padding-left:18px; border-left:3px solid #7aa4b8; font-weight:600; }
+.track-label .speaker-name { color:#294f63; font-weight:600; }
 .track-lane { position:relative; min-height:32px; background:repeating-linear-gradient(to right, transparent 0 calc(25% - 1px), #e4e9ed calc(25% - 1px) 25%); }
 .track-lane::after { content:""; position:absolute; pointer-events:none; top:0; bottom:0; left:var(--cursor); border-left:1px solid #bf463d; z-index:2; }
 .ruler .track-label { padding:5px 9px; }

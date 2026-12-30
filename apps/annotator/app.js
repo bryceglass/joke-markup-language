@@ -1,5 +1,6 @@
 import { parseJml } from "../../packages/parser/index.js";
 import { projectTranscript } from "../../packages/model/index.js";
+import { isPlottable, speechGroups, layoutTimedItems } from "./timeline-layout.js";
 
 const $ = id => document.getElementById(id);
 const fixtureBase = "../../proposals/examples/transcript-analysis/";
@@ -76,6 +77,33 @@ function select(item) {
   if (item.time.kind === "interval") setCursor(item.time.startMs, true);
   if (item.time.kind === "point") setCursor(item.time.atMs, true);
 }
+function renderTrackRow(track, observations, { group, subtrack = false } = {}) {
+  const row = el("div", undefined, subtrack ? "track speech-subtrack" : "track");
+  const label = el("div", subtrack ? group.label : track.label, "track-label");
+  if (group) {
+    row.dataset.speaker = group.character ?? "";
+    if (!subtrack) label.append(el("small", group.label, "speaker-name"));
+  }
+  const { placements, rowCount } = layoutTimedItems(observations, extent, { speech: track.id === "speech" });
+  const unplotted = observations.length - placements.length;
+  label.append(el("small", placements.length + " timed" + (unplotted ? ` · ${unplotted} not plotted` : "")));
+  const lane = el("div", undefined, "track-lane");
+  for (const { item, start, end, line } of placements) {
+    const button = el("button", item.time.kind === "point" ? "" : titleFor(item), "event");
+    button.type = "button"; button.dataset.key=item.key; button.dataset.track=track.id;
+    button.dataset.pending=String(item.pending); button.dataset.status=item.status ?? "";
+    button.dataset.time=item.time.kind;
+    button.setAttribute("aria-label", titleFor(item) + " · " + timeText(item.time));
+    button.setAttribute("aria-pressed", "false"); button.title=button.getAttribute("aria-label");
+    button.style.setProperty("--start", (extent ? start/extent*100 : 0)+"%");
+    button.style.setProperty("--width", (extent ? (end-start)/extent*100 : 0)+"%");
+    button.style.setProperty("--row", (line*27+5)+"px");
+    button.addEventListener("click", ()=>select(item)); lane.append(button);
+  }
+  lane.style.minHeight=Math.max(32,rowCount*27+10)+"px";
+  row.append(label,lane);
+  return row;
+}
 function renderTracks() {
   const timeline = $("timeline");
   timeline.replaceChildren(); $("untimed").replaceChildren();
@@ -89,34 +117,22 @@ function renderTracks() {
   ruler.append(ticks); timeline.append(ruler);
   let untimedCount=0;
   for (const track of snapshot.tracks) {
-    const row = el("div", undefined, "track"), label = el("div", track.label, "track-label");
-    const plotted = track.items.filter(item => ["interval","point"].includes(item.time.kind));
-    const other = track.items.filter(item => !plotted.includes(item));
-    label.append(el("small", plotted.length + " timed" + (other.length ? ` · ${other.length} not plotted` : "")));
-    const lane = el("div", undefined, "track-lane");
-    const laneEnds = [];
-    const timeStart = item => item.time.kind === "point" ? item.time.atMs : item.time.startMs;
-    const timeEnd = item => item.time.kind === "point" ? item.time.atMs : item.time.endMs;
-    for (const item of plotted.slice().sort((a,b)=>timeStart(a)-timeStart(b))) {
-      const start=timeStart(item), end=timeEnd(item);
-      const visualEnd = Math.max(end, start + extent*.012);
-      let line = laneEnds.findIndex(value=>value<=start);
-      if (line<0) line=laneEnds.length;
-      laneEnds[line]=visualEnd;
-      const button = el("button", item.time.kind === "point" ? "" : titleFor(item), "event");
-      button.type = "button"; button.dataset.key=item.key; button.dataset.track=track.id;
-      button.dataset.pending=String(item.pending); button.dataset.status=item.status ?? "";
-      button.dataset.time=item.time.kind;
-      button.setAttribute("aria-label", titleFor(item) + " · " + timeText(item.time));
-      button.setAttribute("aria-pressed", "false"); button.title=button.getAttribute("aria-label");
-      button.style.setProperty("--start", (extent ? start/extent*100 : 0)+"%");
-      button.style.setProperty("--width", (extent ? (end-start)/extent*100 : 0)+"%");
-      button.style.setProperty("--row", (line*27+5)+"px");
-      button.addEventListener("click", ()=>select(item)); lane.append(button);
+    if (track.id === "speech") {
+      const groups = speechGroups(track.items, snapshot.participants);
+      if (groups.length > 1) {
+        const heading = el("div", undefined, "track speech-heading");
+        heading.append(el("div", track.label, "track-label"), el("div", undefined, "track-lane"));
+        timeline.append(heading);
+        for (const group of groups) {
+          timeline.append(renderTrackRow(track, group.items, { group, subtrack: true }));
+        }
+      } else {
+        timeline.append(renderTrackRow(track, track.items, { group: groups[0] }));
+      }
+    } else {
+      timeline.append(renderTrackRow(track, track.items));
     }
-    lane.style.height=Math.max(32,laneEnds.length*27+10)+"px";
-    row.append(label,lane); timeline.append(row);
-    for (const item of other) {
+    for (const item of track.items.filter(item => !isPlottable(item))) {
       untimedCount++;
       const button=el("button", titleFor(item) + " · " + timeText(item.time), "untimed-button");
       button.type="button"; button.addEventListener("click",()=>select(item)); $("untimed").append(button);
