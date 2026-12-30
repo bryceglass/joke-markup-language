@@ -55,3 +55,10 @@ export function layoutTimedItems(items, extent, { speech = false } = {}) {
   }
   return { placements, rowCount: laneEnds.length };
 }
+
+
+/** Map a pointer to the same source-time axis used by every track. */
+export function timeAtPosition(clientX, left, width, extent) {
+  if (![clientX, left, width, extent].every(Number.isFinite) || width <= 0 || extent <= 0) return 0;
+  return Math.round(Math.max(0, Math.min(1, (clientX - left) / width)) * extent);
+}

@@ -204,6 +204,11 @@ test("transcript highlights overlapping speech, follows the cursor, and selects 
   assert.equal(await lines.count(),6);
   const a=lines.filter({hasText:"Did you fix the office printer?"});
   const b=lines.filter({hasText:"Technically, yes."});
+  const aEvent=page.locator('.event[data-key="'+await a.getAttribute("data-key")+'"]');
+  const bEvent=page.locator('.event[data-key="'+await b.getAttribute("data-key")+'"]');
+  const color=locator=>locator.evaluate(node=>getComputedStyle(node).backgroundColor);
+  await page.locator("#scrub").evaluate(node=>{node.value="0";node.dispatchEvent(new Event("input",{bubbles:true}));});
+  const inactiveA=await color(aEvent), inactiveB=await color(bEvent);
   await b.click();
   assert.equal(await page.locator("#clock").innerText(),"1.800 s");
   assert.equal(await a.getAttribute("data-active"),"true");
@@ -211,11 +216,24 @@ test("transcript highlights overlapping speech, follows the cursor, and selects 
   assert.equal(await b.getAttribute("aria-pressed"),"true");
   assert.equal(await a.getAttribute("aria-pressed"),"false");
   assert.equal(await page.locator("#transcript-status").innerText(),"2 active lines");
+  assert.equal(await aEvent.getAttribute("data-active"),"true");
+  assert.equal(await bEvent.getAttribute("data-active"),"true");
+  assert.notEqual(await color(aEvent),inactiveA,"both timeline speakers visibly highlight");
+  assert.notEqual(await color(bEvent),inactiveB);
+  assert.equal(await aEvent.getAttribute("aria-pressed"),"false");
+  assert.equal(await bEvent.getAttribute("aria-pressed"),"true");
+  assert.equal(await a.locator(".line-active").isVisible(),true);
+  assert.equal(await b.locator(".line-active").isVisible(),true);
+  assert.equal(await a.locator(".line-selected").isVisible(),false);
+  assert.equal(await b.locator(".line-selected").isVisible(),true);
   assert.equal(await page.locator('.speech-subtrack[data-speaker="b"]').getAttribute("data-speaker-color"),await b.getAttribute("data-speaker-color"));
   // Exact end of A's half-open interval no longer highlights A.
   await page.locator("#scrub").evaluate(node=>{node.value="2000";node.dispatchEvent(new Event("input",{bubbles:true}));});
   assert.equal(await a.getAttribute("data-active"),"false");
   assert.equal(await b.getAttribute("data-active"),"true");
+  assert.equal(await aEvent.getAttribute("data-active"),"false");
+  assert.equal(await bEvent.getAttribute("data-active"),"true");
+  assert.equal(await color(aEvent),inactiveA);
   const untimed=lines.filter({hasText:"That's one way"});
   assert.match(await untimed.innerText(),/Partial text/);
   await untimed.click();
@@ -230,6 +248,37 @@ test("transcript highlights overlapping speech, follows the cursor, and selects 
   assert.equal(await list.locator('[data-active="true"]').count(),0);
   assert.equal(await page.locator("#transcript-status").innerText(),"No timed line at the playhead");
   await page.locator("#follow-transcript").check();
+});
+test("scrubber marker aligns with every red playhead at start, middle and end, even after horizontal scrolling",async()=>{
+  const scrub=page.locator("#scrub");
+  const max=Number(await scrub.getAttribute("max"));
+  async function checkAlignment(ms) {
+    await scrub.evaluate((node,ms)=>{node.value=String(ms);node.dispatchEvent(new Event("input",{bubbles:true}));},ms);
+    const geometry=await page.evaluate(()=>{
+      const thumb=document.querySelector("#scrub-thumb").getBoundingClientRect();
+      const lane=document.querySelector("#scrub-lane").getBoundingClientRect();
+      return {x:thumb.left+thumb.width/2, left:lane.left, width:lane.width,
+        lines:[...document.querySelectorAll("#timeline-tracks .track-lane")].map(node=>
+          node.getBoundingClientRect().left+parseFloat(getComputedStyle(node,"::after").left))};
+    });
+    assert.ok(Math.abs(geometry.x-(geometry.left+geometry.width*ms/max))<=1,"marker maps to source time");
+    for(const x of geometry.lines) assert.ok(Math.abs(x-geometry.x)<=1,"red line and blue marker share an axis");
+  }
+  for(const ms of [0,Math.round(max/2),max]) await checkAlignment(ms);
+  await page.locator("#scrub-lane").scrollIntoViewIfNeeded();
+  const rect=await page.locator("#scrub-lane").boundingBox();
+  await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2);
+  const midpoint=Number(await scrub.inputValue());
+  assert.ok(Math.abs(midpoint-max/2)<=Math.ceil(max/rect.width),"pointer maps to plot midpoint within one pixel");
+  await scrub.press("ArrowRight");
+  assert.equal(Number(await scrub.inputValue()),midpoint+1,"native keyboard increment remains accessible");
+  const viewport=page.viewportSize();
+  try {
+    await page.setViewportSize({width:480,height:900});
+    await page.locator(".timeline-scroll").evaluate(node=>{node.scrollLeft=100;});
+    assert.ok(await page.locator(".timeline-scroll").evaluate(node=>node.scrollLeft)>0);
+    for(const ms of [0,Math.round(max/2),max]) await checkAlignment(ms);
+  } finally { await page.setViewportSize(viewport); }
 });
 test("preview local JML import errors remain visible without replacing current transcript",async()=>{
   await page.locator("#jml-file").setInputFiles({name:"invalid.jml",mimeType:"application/xml",buffer:Buffer.from('<routine version="0.2" id="r"/>')});

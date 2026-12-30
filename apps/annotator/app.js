@@ -1,13 +1,13 @@
 import { parseJml } from "../../packages/parser/index.js";
 import { projectTranscript } from "../../packages/model/index.js";
-import { isPlottable, speechGroups, layoutTimedItems } from "./timeline-layout.js";
+import { isPlottable, speechGroups, layoutTimedItems, timeAtPosition } from "./timeline-layout.js";
 import { transcriptRows, activeLineKeys } from "./transcript-view.js";
 
 const $ = id => document.getElementById(id);
 const fixtureBase = "../../proposals/examples/transcript-analysis/";
 let snapshot, items, selectedKey = null, cursorMs = 0, extent = 0, mediaUrl = null, loadGeneration = 0;
 const media = $("media");
-let speechRows = [], speakerPresentation = new Map(), lineButtons = new Map(), activeKeys = new Set();
+let speechRows = [], speakerPresentation = new Map(), lineButtons = new Map(), speechEvents = new Map(), activeKeys = new Set();
 const clock = ms => `${(ms / 1000).toFixed(3)} s`;
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -42,6 +42,7 @@ function setCursor(ms, seek = false) {
   cursorMs = Math.max(0, Math.min(extent, Math.round(ms)));
   $("clock").textContent = clock(cursorMs);
   $("scrub").value = String(cursorMs);
+  $("scrub").setAttribute("aria-valuetext", clock(cursorMs));
   $("timeline").style.setProperty("--cursor", extent ? `${cursorMs / extent * 100}%` : "0%");
   updateTranscriptActivity();
   if (seek && mediaUrl && Number.isFinite(media.duration) && cursorMs / 1000 <= media.duration) media.currentTime = cursorMs / 1000;
@@ -100,10 +101,12 @@ function scrollTranscriptRows(buttons) {
 function updateTranscriptActivity({ follow = false } = {}) {
   const next = activeLineKeys(speechRows, cursorMs);
   const changed = next.size !== activeKeys.size || [...next].some(key => !activeKeys.has(key));
-  for (const key of activeKeys) {
-    if (!next.has(key)) lineButtons.get(key)?.setAttribute("data-active", "false");
-  }
-  for (const key of next) if (!activeKeys.has(key)) lineButtons.get(key)?.setAttribute("data-active", "true");
+  const mark = (key, active) => {
+    lineButtons.get(key)?.setAttribute("data-active", String(active));
+    speechEvents.get(key)?.setAttribute("data-active", String(active));
+  };
+  for (const key of activeKeys) if (!next.has(key)) mark(key, false);
+  for (const key of next) if (!activeKeys.has(key)) mark(key, true);
   activeKeys = next;
   const status = next.size ? `${next.size} active ${next.size === 1 ? "line" : "lines"}`
     : speechRows.length ? "No timed line at the playhead" : "No spoken lines documented";
@@ -132,7 +135,7 @@ function renderTranscript() {
     const flags = el("span", undefined, "line-flags");
     if (partial) flags.append(el("span", "Partial text", "line-flag"));
     if (item.pending) flags.append(el("span", "Suggested", "line-flag"));
-    flags.append(el("span", "Active", "line-active"));
+    flags.append(el("span", "Active", "line-active"), el("span", "Selected", "line-selected"));
     button.append(flags);
     button.title = seekable ? timeText(item.time) + " · Jump to start" : "Inspect without moving playhead";
     button.addEventListener("click", () => seekable ? select(item) : inspect(item));
@@ -156,6 +159,10 @@ function renderTrackRow(track, observations, { group, subtrack = false } = {}) {
     button.type = "button"; button.dataset.key=item.key; button.dataset.track=track.id;
     button.dataset.pending=String(item.pending); button.dataset.status=item.status ?? "";
     button.dataset.time=item.time.kind;
+    if (track.id === "speech") {
+      button.dataset.active = "false";
+      speechEvents.set(item.key, button);
+    }
     button.setAttribute("aria-label", titleFor(item) + " · " + timeText(item.time));
     button.setAttribute("aria-pressed", "false"); button.title=button.getAttribute("aria-label");
     button.style.setProperty("--start", (extent ? start/extent*100 : 0)+"%");
@@ -168,7 +175,8 @@ function renderTrackRow(track, observations, { group, subtrack = false } = {}) {
   return row;
 }
 function renderTracks() {
-  const timeline = $("timeline");
+  const timeline = $("timeline-tracks");
+  speechEvents.clear();
   timeline.replaceChildren(); $("untimed").replaceChildren();
   const ruler = el("div", undefined, "track ruler");
   ruler.append(el("div", "Source time", "track-label"));
@@ -247,7 +255,36 @@ $("jml-file").addEventListener("change",async e=>{
   catch(error) { if(generation===loadGeneration) $("notice").textContent=`Unable to load: ${error.message}. Previous view retained.`; }
   finally { e.target.value=""; }
 });
-$("scrub").addEventListener("input",e=>setCursor(Number(e.target.value),true));
+// Keep native range semantics and keyboard input, but map pointer gestures
+// directly to the shared plot bounds, without browser-specific thumb insets.
+const scrub = $("scrub");
+let scrubPointer = null;
+function seekPointer(event) {
+  const { left, width } = $("scrub-lane").getBoundingClientRect();
+  setCursor(timeAtPosition(event.clientX, left, width, extent), true);
+}
+scrub.addEventListener("input", e => setCursor(Number(e.target.value), true));
+scrub.addEventListener("pointerdown", event => {
+  if (scrub.disabled || !event.isPrimary || event.button !== 0) return;
+  event.preventDefault();
+  scrub.focus({ preventScroll: true });
+  scrubPointer = event.pointerId;
+  scrub.setPointerCapture(scrubPointer);
+  seekPointer(event);
+});
+scrub.addEventListener("pointermove", event => {
+  if (event.pointerId === scrubPointer) seekPointer(event);
+});
+scrub.addEventListener("pointerup", event => {
+  if (event.pointerId !== scrubPointer) return;
+  seekPointer(event);
+  scrubPointer = null;
+});
+for (const type of ["pointercancel", "lostpointercapture"]) {
+  scrub.addEventListener(type, event => {
+    if (event.pointerId === scrubPointer) scrubPointer = null;
+  });
+}
 $("follow-transcript").addEventListener("change",()=>updateTranscriptActivity({ follow: true }));
 $("media-file").addEventListener("change",e=>{
   const file=e.target.files[0]; if(!file || !snapshot) return;

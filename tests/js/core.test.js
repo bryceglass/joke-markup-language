@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import { parseJml, serializeJml } from "../../packages/parser/index.js";
 import { timeOf, extractLines, projectTranscript } from "../../packages/model/index.js";
-import { speechGroups, layoutTimedItems } from "../../apps/annotator/timeline-layout.js";
+import { speechGroups, layoutTimedItems, timeAtPosition } from "../../apps/annotator/timeline-layout.js";
 import { transcriptRows, activeLineKeys } from "../../apps/annotator/transcript-view.js";
 
 const root=new URL("../../",import.meta.url);
@@ -211,4 +211,18 @@ test("transcript text status and seekability are independent of whether a line h
   assert.equal(activeLineKeys([invalid],0).size,0);
   // A line with omitted text never leaks text into the display.
   assert.equal(transcriptRows([{...blank,text:"hidden",textStatus:"omitted"}],[]).rows[0].text,null);
+});
+
+
+test("scrubber maps pointer positions onto the plot axis, including bounds and resized or scrolled plots", () => {
+  assert.equal(timeAtPosition(153, 153, 400, 12000), 0);
+  assert.equal(timeAtPosition(353, 153, 400, 12000), 6000);
+  assert.equal(timeAtPosition(553, 153, 400, 12000), 12000);
+  assert.equal(timeAtPosition(100, 153, 400, 12000), 0);
+  assert.equal(timeAtPosition(700, 153, 400, 12000), 12000);
+  assert.equal(timeAtPosition(356, 156, 800, 12000), 3000);
+  assert.equal(timeAtPosition(100, -100, 400, 12000), 6000);
+  assert.equal(timeAtPosition(1, 0, 3, 1000), 333);
+  assert.equal(timeAtPosition(100, 100, 0, 12000), 0);
+  assert.equal(timeAtPosition(200, 100, 200, 0), 0);
 });
