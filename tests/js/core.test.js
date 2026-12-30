@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { parseJml, serializeJml } from "../../packages/parser/index.js";
 import { timeOf, extractLines, projectTranscript } from "../../packages/model/index.js";
 import { speechGroups, layoutTimedItems } from "../../apps/annotator/timeline-layout.js";
+import { transcriptRows, activeLineKeys } from "../../apps/annotator/transcript-view.js";
 
 const root=new URL("../../",import.meta.url);
 const fixtureRoot="proposals/examples/transcript-analysis/";
@@ -171,4 +172,43 @@ test("overlapping observations from one speaker can stack locally, not displace 
   const groups=speechGroups(observations,[{id:"a"},{id:"b"}]);
   assert.deepEqual(groups.map(g=>layoutTimedItems(g.items,120,{speech:true}).placements.map(p=>p.line)),[[0,1],[0,0]]);
   assert.deepEqual(groups.map(g=>layoutTimedItems(g.items,120,{speech:true}).rowCount),[2,1]);
+});
+
+test("synchronized transcript preserves overlapping lines, document reading order and speaker colors",()=>{
+  const v=view("duo");
+  const speech=track(v,"speech");
+  const {rows,speakers}=transcriptRows(speech,v.participants);
+  assert.deepEqual(rows.map(r=>r.item.id),["l1","l2","l3","l4","heckle","l5"]);
+  assert.deepEqual(rows.map(r=>r.speaker.color),[0,1,0,1,2,0]);
+  assert.equal(speakers.get("b").label,"b · Second comic");
+  const active=ms=>rows.filter(r=>activeLineKeys(rows,ms).has(r.item.key)).map(r=>r.item.id);
+  assert.deepEqual(active(0),[]);
+  assert.deepEqual(active(400),["l1"]);
+  assert.deepEqual(active(1800),["l1","l2"]);
+  assert.deepEqual(active(1999),["l1","l2"]);
+  assert.deepEqual(active(2000),["l2"]);
+  assert.deepEqual(active(3300),[]);
+  assert.deepEqual(active(6000),["heckle"]);
+  assert.deepEqual(active(6500),[]);
+  assert.deepEqual(active(8400),[]);
+});
+test("transcript text status and seekability are independent of whether a line has words",()=>{
+  const v=view("duo");
+  const {rows}=transcriptRows(track(v,"speech"),v.participants);
+  const omitted=rows.find(r=>r.item.id==="heckle");
+  assert.equal(omitted.text,null);
+  assert.equal(omitted.textNote,"Spoken text omitted");
+  assert.equal(omitted.seekable,true);
+  const partial=rows.find(r=>r.item.id==="l5");
+  assert.equal(partial.partial,true);
+  assert.match(partial.text,/That's one way/);
+  assert.equal(partial.seekable,false);
+  const blank={key:"blank",character:null,text:"",textStatus:"unspecified",time:{kind:"invalid"}};
+  const invalid=transcriptRows([blank],[]).rows[0];
+  assert.equal(invalid.textNote,"No text supplied");
+  assert.equal(invalid.seekable,false);
+  assert.equal(invalid.speaker.label,"Unspecified speaker");
+  assert.equal(activeLineKeys([invalid],0).size,0);
+  // A line with omitted text never leaks text into the display.
+  assert.equal(transcriptRows([{...blank,text:"hidden",textStatus:"omitted"}],[]).rows[0].text,null);
 });

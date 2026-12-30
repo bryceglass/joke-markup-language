@@ -198,6 +198,39 @@ test("preview loads local example, preserves overlapping lanes and exposes absen
   assert.deepEqual(errors,[]);
   assert.ok(requestLog.every(url=>url.startsWith(base)||url.startsWith("data:")),"preview must not retrieve source URLs");
 });
+test("transcript highlights overlapping speech, follows the cursor, and selects timed or untimed lines correctly",async()=>{
+  const list=page.locator("#transcript-lines");
+  const lines=list.locator(".transcript-line");
+  assert.equal(await lines.count(),6);
+  const a=lines.filter({hasText:"Did you fix the office printer?"});
+  const b=lines.filter({hasText:"Technically, yes."});
+  await b.click();
+  assert.equal(await page.locator("#clock").innerText(),"1.800 s");
+  assert.equal(await a.getAttribute("data-active"),"true");
+  assert.equal(await b.getAttribute("data-active"),"true");
+  assert.equal(await b.getAttribute("aria-pressed"),"true");
+  assert.equal(await a.getAttribute("aria-pressed"),"false");
+  assert.equal(await page.locator("#transcript-status").innerText(),"2 active lines");
+  assert.equal(await page.locator('.speech-subtrack[data-speaker="b"]').getAttribute("data-speaker-color"),await b.getAttribute("data-speaker-color"));
+  // Exact end of A's half-open interval no longer highlights A.
+  await page.locator("#scrub").evaluate(node=>{node.value="2000";node.dispatchEvent(new Event("input",{bubbles:true}));});
+  assert.equal(await a.getAttribute("data-active"),"false");
+  assert.equal(await b.getAttribute("data-active"),"true");
+  const untimed=lines.filter({hasText:"That's one way"});
+  assert.match(await untimed.innerText(),/Partial text/);
+  await untimed.click();
+  assert.equal(await page.locator("#clock").innerText(),"2.000 s");
+  assert.equal(await untimed.getAttribute("aria-pressed"),"true");
+  const crowd=lines.filter({hasText:"Spoken text omitted"});
+  await crowd.click();
+  assert.equal(await page.locator("#clock").innerText(),"6.000 s");
+  assert.equal(await crowd.getAttribute("data-active"),"true");
+  await page.locator("#follow-transcript").uncheck();
+  await page.locator("#scrub").evaluate(node=>{node.value="3300";node.dispatchEvent(new Event("input",{bubbles:true}));});
+  assert.equal(await list.locator('[data-active="true"]').count(),0);
+  assert.equal(await page.locator("#transcript-status").innerText(),"No timed line at the playhead");
+  await page.locator("#follow-transcript").check();
+});
 test("preview local JML import errors remain visible without replacing current transcript",async()=>{
   await page.locator("#jml-file").setInputFiles({name:"invalid.jml",mimeType:"application/xml",buffer:Buffer.from('<routine version="0.2" id="r"/>')});
   await page.waitForFunction(()=>document.querySelector("#notice").textContent.includes("requires a transcript"));
@@ -219,6 +252,9 @@ test("attached local media can seek to the selected annotation without retrievin
   await page.locator('.event[data-track="timing"]').click();
   await page.waitForFunction(()=>Math.abs(document.querySelector("#media").currentTime-1.8)<.1);
   assert.match(await page.locator("#media-status").innerText(),/exact referenced recording edition/);
+  await page.locator("#transcript-lines .transcript-line").first().click();
+  await page.waitForFunction(()=>Math.abs(document.querySelector("#media").currentTime)<.1);
+  assert.equal(await page.locator("#transcript-lines .transcript-line").first().getAttribute("data-active"),"true");
   await page.locator("#detach").click();
   assert.equal(await page.locator("#media-panel").isVisible(),false);
 });

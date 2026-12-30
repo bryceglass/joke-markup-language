@@ -37,8 +37,10 @@ See [JEP — documenting comedy performances](../proposals/transcript-analysis-v
 - [ ] Refine attribution, rights, licensing and governance (#5, #6).
 
 ### 2. Machine-assisted annotation
-- [x] Implement first read-only [transcript workbench preview](../apps/annotator/README.md) consuming shared model, with timeline, inspector and optional local media. Browser integration verification still pending.
-- [ ] Test preview in a native browser; add editing, export and validation on original/authorized material.
+- [x] Implement first read-only [transcript workbench preview](../apps/annotator/README.md) consuming shared model, with timeline, synchronized transcript, inspector and optional local media. Automated browser integration verification still pending.
+- [ ] Verify the synchronized transcript in a native browser.
+- [ ] Adapt the existing Pumpkin Theater YouTube player for an optional visible official embedded playback source, using its playback clock and explicit source-edition confirmation (no download or extraction).
+- [ ] Add editing, export and validation on original/authorized material.
 - [ ] Add suggestions for speech, timings, events, structural labels and references; human accepts, corrects or rejects suggestions.
 - [ ] Use whole-performance context to suggest earlier themes and later callbacks, with independent link certainty; track machine suggestion vs human review.
 - [ ] Surface capture-integrity and coverage tracks, partial/omitted speech, negative observations and unresolved rights; test with original or authorized recordings.

@@ -8,7 +8,7 @@ JML is the format, not a particular application. Keep the language and its refer
 | `tools/validate.py` | Existing offline reference validator (XSD + semantics) |
 | `packages/parser/` | XML parsing and serialization of a portable JSON tree |
 | `packages/model/` | Pure shared document indexing, text extraction, links and transcript views |
-| `apps/annotator/` | First browser workbench, currently a read-only preview |
+| `apps/annotator/` | First browser workbench, currently a read-only synchronized timeline/transcript preview |
 | `examples/`, `proposals/examples/`, `tests/` | Shared examples and conformance evidence |
 
 A future editor, performance explorer and renderer should consume the shared packages rather than inventing competing meanings for JML. Pumpkin Theater is a separate consumer. Large recording/annotation corpora are separate, appropriately governed data, not bundled into this repo.
@@ -76,7 +76,7 @@ The browser tests exercise native DOMParser, preview import and timeline selecti
 
 ## Next incremental work
 
-1. Verify this preview in a real browser on user-authorized local material.
+1. Verify the synchronized transcript preview in a real browser on user-authorized local material; add optional YouTube playback through a visible official embedded player, without extracting media.
 2. Add editable observations and save validated JML, with explicit review state, local source identity, undo, and validation feedback.
 3. Add suggested annotations from the full available recording, with human confirmation.
 4. Broader analysis tools later; no new analysis root.

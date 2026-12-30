@@ -1,11 +1,13 @@
 import { parseJml } from "../../packages/parser/index.js";
 import { projectTranscript } from "../../packages/model/index.js";
 import { isPlottable, speechGroups, layoutTimedItems } from "./timeline-layout.js";
+import { transcriptRows, activeLineKeys } from "./transcript-view.js";
 
 const $ = id => document.getElementById(id);
 const fixtureBase = "../../proposals/examples/transcript-analysis/";
 let snapshot, items, selectedKey = null, cursorMs = 0, extent = 0, mediaUrl = null, loadGeneration = 0;
 const media = $("media");
+let speechRows = [], speakerPresentation = new Map(), lineButtons = new Map(), activeKeys = new Set();
 const clock = ms => `${(ms / 1000).toFixed(3)} s`;
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -41,6 +43,7 @@ function setCursor(ms, seek = false) {
   $("clock").textContent = clock(cursorMs);
   $("scrub").value = String(cursorMs);
   $("timeline").style.setProperty("--cursor", extent ? `${cursorMs / extent * 100}%` : "0%");
+  updateTranscriptActivity();
   if (seek && mediaUrl && Number.isFinite(media.duration) && cursorMs / 1000 <= media.duration) media.currentTime = cursorMs / 1000;
 }
 function inspect(item) {
@@ -71,17 +74,77 @@ function inspect(item) {
   for (const [k,v] of Object.entries(item.attributes)) raw.append(el("dt", k), el("dd", v));
   panel.append(raw);
   document.querySelectorAll(".event").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.key === selectedKey)));
+  for (const [key, button] of lineButtons) button.setAttribute("aria-pressed", String(key === selectedKey));
 }
 function select(item) {
   inspect(item);
   if (item.time.kind === "interval") setCursor(item.time.startMs, true);
   if (item.time.kind === "point") setCursor(item.time.atMs, true);
+  if ($("follow-transcript").checked && lineButtons.has(item.key)) {
+    scrollTranscriptRows([lineButtons.get(item.key)]);
+  }
+}
+function scrollTranscriptRows(buttons) {
+  if (!buttons.length) return;
+  const list = $("transcript-lines");
+  const bounds = list.getBoundingClientRect();
+  const first = buttons[0].getBoundingClientRect();
+  const last = buttons.at(-1).getBoundingClientRect();
+  // Scroll the transcript viewport only; never pull the whole page away
+  // from the timeline/media. Show the active group when it fits.
+  if (last.bottom - first.top > list.clientHeight) {
+    if (first.top < bounds.top || first.top >= bounds.bottom) list.scrollTop += first.top - bounds.top;
+  } else if (first.top < bounds.top) list.scrollTop += first.top - bounds.top;
+  else if (last.bottom > bounds.bottom) list.scrollTop += last.bottom - bounds.bottom;
+}
+function updateTranscriptActivity({ follow = false } = {}) {
+  const next = activeLineKeys(speechRows, cursorMs);
+  const changed = next.size !== activeKeys.size || [...next].some(key => !activeKeys.has(key));
+  for (const key of activeKeys) {
+    if (!next.has(key)) lineButtons.get(key)?.setAttribute("data-active", "false");
+  }
+  for (const key of next) if (!activeKeys.has(key)) lineButtons.get(key)?.setAttribute("data-active", "true");
+  activeKeys = next;
+  const status = next.size ? `${next.size} active ${next.size === 1 ? "line" : "lines"}`
+    : speechRows.length ? "No timed line at the playhead" : "No spoken lines documented";
+  if ($("transcript-status").textContent !== status) $("transcript-status").textContent = status;
+  if ($("follow-transcript").checked && (changed || follow)) {
+    scrollTranscriptRows(speechRows.filter(({item}) => next.has(item.key)).map(({item}) => lineButtons.get(item.key)));
+  }
+}
+function renderTranscript() {
+  const result = transcriptRows(snapshot.tracks.find(track => track.id === "speech")?.items ?? [], snapshot.participants);
+  speechRows = result.rows; speakerPresentation = result.speakers;
+  lineButtons = new Map(); activeKeys = new Set();
+  const list = $("transcript-lines");
+  list.replaceChildren(); list.scrollTop = 0;
+  for (const row of speechRows) {
+    const { item, speaker, text, textNote, partial, seekable } = row;
+    const button = el("button", undefined, "transcript-line");
+    button.type = "button"; button.dataset.key = item.key; button.dataset.lineId = item.id ?? "";
+    button.dataset.speaker = item.character ?? ""; button.dataset.speakerColor = String(speaker.color);
+    button.dataset.active = "false"; button.setAttribute("aria-pressed", "false");
+    const meta = el("span", undefined, "line-meta");
+    meta.append(el("span", speaker.label, "line-speaker"),
+      el("span", seekable ? clock(item.time.startMs) : item.time.kind === "untimed" ? "Untimed" : "Invalid time", "line-time"));
+    button.append(meta);
+    button.append(el("span", textNote ?? text.trim(), textNote ? "line-text text-unavailable" : "line-text"));
+    const flags = el("span", undefined, "line-flags");
+    if (partial) flags.append(el("span", "Partial text", "line-flag"));
+    if (item.pending) flags.append(el("span", "Suggested", "line-flag"));
+    flags.append(el("span", "Active", "line-active"));
+    button.append(flags);
+    button.title = seekable ? timeText(item.time) + " · Jump to start" : "Inspect without moving playhead";
+    button.addEventListener("click", () => seekable ? select(item) : inspect(item));
+    list.append(button); lineButtons.set(item.key, button);
+  }
 }
 function renderTrackRow(track, observations, { group, subtrack = false } = {}) {
   const row = el("div", undefined, subtrack ? "track speech-subtrack" : "track");
   const label = el("div", subtrack ? group.label : track.label, "track-label");
   if (group) {
     row.dataset.speaker = group.character ?? "";
+    row.dataset.speakerColor = String(speakerPresentation.get(group.character)?.color ?? 0);
     if (!subtrack) label.append(el("small", group.label, "speaker-name"));
   }
   const { placements, rowCount } = layoutTimedItems(observations, extent, { speech: track.id === "speech" });
@@ -163,7 +226,8 @@ function show(xml, label) {
   $("notice").textContent=flags.join(" ");
   $("scrub").max=String(extent || 1); $("scrub").disabled=!extent;
   $("inspector").replaceChildren(el("p","Select an observation to inspect its details.","muted"));
-  renderTracks(); selectedKey=null; setCursor(0);
+  selectedKey=null;
+  renderTranscript(); renderTracks(); setCursor(0);
 }
 async function loadFixture(name) {
   const generation=++loadGeneration;
@@ -184,6 +248,7 @@ $("jml-file").addEventListener("change",async e=>{
   finally { e.target.value=""; }
 });
 $("scrub").addEventListener("input",e=>setCursor(Number(e.target.value),true));
+$("follow-transcript").addEventListener("change",()=>updateTranscriptActivity({ follow: true }));
 $("media-file").addEventListener("change",e=>{
   const file=e.target.files[0]; if(!file || !snapshot) return;
   detachMedia(); mediaUrl=URL.createObjectURL(file); media.src=mediaUrl; $("media-panel").hidden=false; mediaMessage();

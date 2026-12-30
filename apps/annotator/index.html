@@ -43,10 +43,20 @@
         <div class="timeline-scroll"><div id="timeline"></div></div>
         <details id="untimed-panel"><summary id="untimed-summary">Untimed annotations</summary><div id="untimed"></div></details>
       </section>
-      <aside class="inspector" aria-label="Annotation inspector">
-        <h2>Annotation</h2>
-        <div id="inspector"><p class="muted">Select an observation to inspect its details.</p></div>
-      </aside>
+      <div class="workbench-sidebar">
+        <section class="transcript-panel" aria-label="Synchronized transcript">
+          <div class="section-head transcript-heading">
+            <h2>Transcript</h2>
+            <label class="follow-control"><input type="checkbox" id="follow-transcript" checked> Follow playhead</label>
+          </div>
+          <p id="transcript-status" class="transcript-status">No transcript loaded.</p>
+          <div id="transcript-lines" class="transcript-lines" role="group" aria-label="Spoken lines"></div>
+        </section>
+        <aside class="inspector" aria-label="Annotation inspector">
+          <h2>Annotation</h2>
+          <div id="inspector"><p class="muted">Select an observation to inspect its details.</p></div>
+        </aside>
+      </div>
     </div>
   </main>
   <script type="module" src="app.js"></script>
