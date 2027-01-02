@@ -39,7 +39,8 @@ See [JEP — documenting comedy performances](../proposals/transcript-analysis-v
 ### 2. Machine-assisted annotation
 - [x] Implement first read-only [transcript workbench preview](../apps/annotator/README.md) consuming shared model, with timeline, synchronized transcript, inspector and optional local media. Automated browser integration verification still pending.
 - [ ] Verify the synchronized transcript in a native browser.
-- [ ] Adapt the existing Pumpkin Theater YouTube player for an optional visible official embedded playback source, using its playback clock and explicit source-edition confirmation (no download or extraction).
+- [x] Add optional visible YouTube playback, edition confirmation and source-only JML download (#12).
+- [ ] Verify a live embed, seek, pause, source switching and synchronization separately from mock tests (#12).
 - [ ] Add editing, export and validation on original/authorized material.
 - [ ] Add suggestions for speech, timings, events, structural labels and references; human accepts, corrects or rejects suggestions.
 - [ ] Use whole-performance context to suggest earlier themes and later callbacks, with independent link certainty; track machine suggestion vs human review.

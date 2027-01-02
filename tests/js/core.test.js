@@ -5,8 +5,15 @@ import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import { parseJml, serializeJml } from "../../packages/parser/index.js";
 import { timeOf, extractLines, projectTranscript } from "../../packages/model/index.js";
-import { speechGroups, layoutTimedItems, timeAtPosition } from "../../apps/annotator/timeline-layout.js";
+import { speechGroups, layoutTimedItems, timeAtPosition, playerTime } from "../../apps/annotator/timeline-layout.js";
 import { transcriptRows, activeLineKeys } from "../../apps/annotator/transcript-view.js";
+
+test("player time shows completed seconds, including minute and hour boundaries", () => {
+  for (const [ms, expected] of [[0,"0:00"], [59999,"0:59"], [60000,"1:00"],
+    [83875,"1:23"], [3599999,"59:59"], [3600000,"1:00:00"], [3723000,"1:02:03"]]) {
+    assert.equal(playerTime(ms), expected);
+  }
+});
 
 const root=new URL("../../",import.meta.url);
 const fixtureRoot="proposals/examples/transcript-analysis/";
@@ -225,4 +232,74 @@ test("scrubber maps pointer positions onto the plot axis, including bounds and r
   assert.equal(timeAtPosition(1, 0, 3, 1000), 333);
   assert.equal(timeAtPosition(100, 100, 0, 12000), 0);
   assert.equal(timeAtPosition(200, 100, 200, 0), 0);
+});
+
+import { videoId, blankTranscript, youtubeSource } from "../../apps/annotator/playback.js";
+
+test("YouTube links normalize to one video and emit a source-only transcript", () => {
+  const id = "TwcfDa0gEPQ";
+  for (const path of ["youtu.be/", "www.youtube.com/watch?v=", "m.youtube.com/shorts/", "youtube.com/embed/"]) {
+    assert.equal(videoId("https://" + path + id), id);
+  }
+  for (const path of ["youtu.be/short", "youtube.com.evil.org/watch?v="+id, "x@youtu.be/"+id,
+    "youtu.be/"+id+"?list=abc", "youtube.com/watch?v="+id+"&v="+id, "youtu.be/"+id+"/extra"]) {
+    assert.equal(videoId("https://" + path), null);
+  }
+  assert.throws(() => blankTranscript('bad"', 123));
+  for (const duration of [null, 12345]) {
+    const model = projectTranscript(parse(serializeJml(parse(blankTranscript(id, duration)))));
+    assert.equal(model.source.durationMs, duration);
+    assert.equal(model.source.uri, "https://www.youtube.com/watch?v=" + id);
+    assert.equal(model.source.edition, "youtube:" + id);
+    assert.equal(model.tracks.flatMap(t => t.items).length, 0);
+  }
+});
+
+test("player readiness, clock, pending seek, errors, timeout and stale events", async t => {
+  const container = { replaceChildren() {} };
+  globalThis.document = { createElement: () => ({}) };
+  globalThis.location = { origin: "http://localhost" };
+  t.after(() => { delete globalThis.document; delete globalThis.location; });
+  let events, seconds = 1.8002, target, destroyed = 0, last, error;
+  class Player {
+    constructor(node, options) {
+      events = options.events;
+      assert.equal(options.playerVars.autoplay, 0);
+    }
+    getDuration() { return 8.1; }
+    getCurrentTime() { return seconds; }
+    seekTo(ms) { target = ms; }
+    destroy() { destroyed++; }
+  }
+  const connect = timeout => youtubeSource(container, "TwcfDa0gEPQ", s => { last = s.currentTimeMs; },
+    message => { error = message; }, async () => ({ Player }), timeout);
+  const source = connect();
+  t.after(() => source.dispose());
+  await Promise.resolve();
+  assert.equal(source.ready, false);
+  events.onReady();
+  assert.equal(last, 1800);
+  assert.equal(source.durationMs, 8100);
+  source.seek(3000);
+  assert.equal(target, 3);
+  seconds = 2;
+  events.onStateChange({ data: 3 });
+  assert.equal(source.state, "buffering");
+  assert.equal(last, 1800);
+  seconds = 3;
+  events.onStateChange({ data: 2 });
+  assert.equal(last, 3000);
+  events.onError({ data: 150 });
+  assert.match(error, /Embedding disabled/);
+  source.dispose();
+  events.onReady();
+  assert.equal(source.ready, false);
+  assert.equal(destroyed, 1);
+  connect(1);
+  await new Promise(resolve => setTimeout(resolve, 25));
+  assert.match(error, /timed out/);
+  assert.equal(destroyed, 2);
+  connect().dispose();
+  await Promise.resolve();
+  assert.equal(destroyed, 2);
 });

@@ -307,3 +307,47 @@ test("attached local media can seek to the selected annotation without retrievin
   await page.locator("#detach").click();
   assert.equal(await page.locator("#media-panel").isVisible(),false);
 });
+
+test("explicit YouTube connect rejects mismatches and follows delayed player metadata", async () => {
+  await page.evaluate(() => {
+    window.YT = { Player: class {
+      constructor(node, options) {
+        window.mock = this;
+        this.seconds = 0;
+        this.duration = 0;
+        this.events = options.events;
+        queueMicrotask(() => this.events.onReady());
+      }
+      getCurrentTime() { return this.seconds; }
+      getDuration() { return this.duration; }
+      seekTo(s) { this.seconds = s; }
+      destroy() { this.destroyed = true; }
+    }};
+  });
+  await page.click(".video-choice summary");
+  await page.fill("#video-url", "https://youtu.be/TwcfDa0gEPQ?t=1");
+  await page.selectOption("#mode", "attach");
+  await page.check("#confirm");
+  await page.click("#connect button");
+  assert.match(await page.innerText("#video-error"), /does not cite/);
+  assert.equal(await page.evaluate(() => !!window.mock), false);
+  await page.selectOption("#mode", "new");
+  await page.check("#confirm");
+  await page.click("#connect button");
+  await page.waitForSelector("#save-source");
+  assert.equal(await page.isDisabled("#scrub"), true);
+  await page.evaluate(() => { window.mock.duration = 240; window.mock.seconds = 83.875; });
+  await page.waitForFunction(() => document.querySelector("#clock").textContent === "83.875 s");
+  assert.equal(await page.getAttribute("#scrub", "max"), "240000");
+  assert.equal(await page.innerText("#player-time"), "1:23");
+  assert.deepEqual(await page.locator(".tick-time").allTextContents(), ["0:00","1:00","2:00","3:00","4:00"]);
+  assert.equal(await page.locator(".event").count(), 0);
+  await page.locator("#scrub").press("End");
+  await page.waitForFunction(() => window.mock.seconds === 240);
+  assert.equal(await page.innerText("#player-time"), "4:00");
+  await page.selectOption("#fixture", "duo");
+  await page.waitForFunction(() => window.mock.destroyed);
+  await page.evaluate(() => window.mock.events.onError({ data: 150 }));
+  assert.equal(await page.isVisible("#media-panel"), false);
+  assert.match(await page.innerText("#title"), /Dialogue exchange/);
+});

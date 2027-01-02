@@ -59,6 +59,12 @@ The snippet illustrates a tree node; an actual document root is routine/transcri
 
 This is a display projection, not a new JML document type, not a validity indicator and not a metric engine. The view does not calculate coverage exclusions, establish causality, or derive scores. Routine input is rejected by the transcript projection; routines may still be parsed and their lines extracted.
 
+## Playback in the annotator
+
+The local video element and the optional YouTube IFrame player expose readiness, state, integer currentTimeMs, nullable durationMs, play, pause, seek and disposal through `apps/annotator/playback.js`. Native events or samples of the actual player clock drive the same cursor. A pending seek suppresses stale samples briefly. Detach tears down the player and callbacks. The SDK is loaded on explicit request and shared until page unload.
+
+An imported URI is inert. Attaching YouTube requires matching the video ID and confirming the edition. Creating a new take initializes a separate source-only AST. Download serializes that tree. Imported documents keep their metadata even when player duration differs.
+
 ## Local tests
 
 ```sh
@@ -76,7 +82,7 @@ The browser tests exercise native DOMParser, preview import and timeline selecti
 
 ## Next incremental work
 
-1. Verify the synchronized transcript preview in a real browser on user-authorized local material; add optional YouTube playback through a visible official embedded player, without extracting media.
+1. Verify synchronized playback in a real browser on authorized local material and a live YouTube embed.
 2. Add editable observations and save validated JML, with explicit review state, local source identity, undo, and validation feedback.
 3. Add suggested annotations from the full available recording, with human confirmation.
 4. Broader analysis tools later; no new analysis root.

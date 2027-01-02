@@ -26,13 +26,28 @@
       <div class="source-details"><h2 id="title">Loading example…</h2><p id="source"></p><p id="context"></p></div>
       <p class="notice" id="notice" role="status">Read-only preview. Parsing is not validation.</p>
     </section>
+    <details class="video-choice">
+      <summary>Use a YouTube video</summary>
+      <form id="connect">
+        <label>Video URL <input type="url" id="video-url" required placeholder="https://www.youtube.com/watch?v=…"></label>
+        <label>Transcript <select id="mode">
+          <option value="new">Create new empty transcript (replace view)</option>
+          <option value="attach">Attach to current transcript</option>
+        </select></label>
+        <label><input type="checkbox" required id="confirm"> I confirm this exact recording edition.</label>
+        <button>Load YouTube player</button>
+      </form>
+      <p>Loading contacts YouTube. Timing starts at video zero. Use authorized material only.</p>
+      <p role="alert" id="video-error"></p>
+    </details>
     <div id="media-panel" hidden>
+      <div id="youtube" hidden></div>
       <video id="media" controls preload="metadata" playsinline></video>
-      <div><h2>Local media</h2><p id="media-status" role="status"></p><button type="button" id="detach">Detach</button></div>
+      <div><h2 id="media-title">Local media</h2><p id="media-status" role="status"></p><button type="button" id="detach">Detach</button> <button id="save-source" hidden>Download empty JML</button></div>
     </div>
     <div class="workbench">
       <section class="timeline-panel" aria-label="Transcript timeline">
-        <div class="section-head"><h2>Timeline</h2><output id="clock">0.000 s</output></div>
+        <div class="section-head"><h2>Timeline</h2><div class="time-readout"><output id="clock">0.000 s</output> <span id="player-time" aria-hidden="true">0:00</span></div></div>
         <div class="legend" aria-label="Annotation styles">
           <span><i class="swatch present"></i> Recorded</span>
           <span><i class="swatch absent"></i> Explicit absence</span>
