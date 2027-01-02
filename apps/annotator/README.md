@@ -2,13 +2,13 @@
 
 The first consumer of the shared parser/model. Read-only for now.
 
-From repo root, with Python installed:
+From the repository root with Node.js and npm installed, run
 
 ```sh
-python -m http.server 8000 --bind 127.0.0.1
+npm run preview
 ```
 
-Open **http://127.0.0.1:8000/apps/annotator/** in a modern browser. No npm install or API key is required to run the preview.
+Open **http://127.0.0.1:8000/apps/annotator/** in a modern browser. You can also use `npm run dev`. Both commands start the same local server. Stop it with Ctrl+C. The preview needs no Python, dependency installation or API key. Python is still used for offline validation and the core test suite.
 
 - Choose an original synthetic example or open a local v0.2 transcript file.
 - Select events on the eight independent tracks; the inspector shows time, text, review state, raw attributes and links. Speech / lines gives each observed speaker a fixed, labeled slice across the entire timeline (including audience speech); simultaneous observations of the same speaker can stack within that slice.
