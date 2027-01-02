@@ -24,7 +24,7 @@
   <main>
     <section class="source-panel" aria-label="Source information">
       <div class="source-details"><h2 id="title">Loading example…</h2><p id="source"></p><p id="context"></p></div>
-      <p class="notice" id="notice" role="status">Read-only preview. Parsing is not validation.</p>
+      <p class="notice" id="notice" role="status">Parsing is not validation.</p>
     </section>
     <details class="video-choice">
       <summary>Use a YouTube video</summary>
@@ -43,8 +43,49 @@
     <div id="media-panel" hidden>
       <div id="youtube" hidden></div>
       <video id="media" controls preload="metadata" playsinline></video>
-      <div><h2 id="media-title">Local media</h2><p id="media-status" role="status"></p><button type="button" id="detach">Detach</button> <button id="save-source" hidden>Download empty JML</button></div>
+      <div><h2 id="media-title">Local media</h2><p id="media-status" role="status"></p><button type="button" id="detach">Detach</button>
+        <form id="local-take" hidden>
+          <label>New local recording edition <input id="edition" required placeholder="Name this exact cut"></label>
+          <button>Create new transcript</button>
+        </form></div>
     </div>
+    <section id="author" aria-label="Manual annotation" tabindex="0">
+      <div class="actions">
+        <button id="toggle" disabled>Play / pause</button>
+        <button id="back" aria-label="Back 100 milliseconds">−0.1 s</button>
+        <button id="ahead" aria-label="Forward 100 milliseconds">+0.1 s</button>
+        <button id="mark-in">Mark in <kbd>I</kbd></button>
+        <button id="mark-out">Mark out <kbd>O</kbd></button>
+        <button id="point">Edit point <kbd>P</kbd></button>
+        <button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button>
+        <span id="revision"></span><button id="save-source" class="primary" disabled>Download JML</button>
+      </div>
+      <details><summary>Keyboard shortcuts</summary>
+        <p>Focus this panel after using the player. Space plays or pauses. Arrows move 100 ms, Shift + arrows move 1 s.
+        I marks in, O marks out and pauses, P marks a recording edit. Enter saves a draft and Esc cancels.
+        Ctrl or ⌘ + Z undoes, add Shift to redo. Form fields and player controls keep their own keys.</p>
+      </details>
+      <form id="draft" hidden>
+        <div class="actions">
+          <label>Observation<select id="kind"><option value="line">Speech</option><option value="audience-response">Audience response</option><option value="capture-issue">Recording edit</option></select></label>
+          <label><span id="start-label">In (ms)</span><input id="start" type="number" min="0" step="1"></label>
+          <label id="end-field">Out (ms)<input id="end" type="number" min="0" step="1"></label>
+          <label id="who-field">Participant<select id="who"></select></label>
+          <label id="new-field">New name<input id="person" placeholder="Name or group"></label>
+          <label id="role-field">Role<select id="role"><option value="performer">Performer</option><option value="audience">Audience</option></select></label>
+          <label id="response-field">Response type<input id="response" value="laughter"></label>
+          <label id="description-field">Description (optional)<input id="description"></label>
+        </div>
+        <div id="words">
+          <label>Spoken words<textarea id="speech" rows="2"></textarea></label>
+          <label><input id="omitted" type="checkbox"> Words omitted</label>
+        </div>
+        <p id="protected" hidden>Inline markup is preserved. Only timing and participant can be changed here.</p>
+        <div class="actions"><button class="primary" id="commit" type="submit">Save annotation</button>
+          <button type="button" id="cancel">Cancel</button></div>
+      </form>
+      <div id="feedback" role="status"></div>
+    </section>
     <div class="workbench">
       <section class="timeline-panel" aria-label="Transcript timeline">
         <div class="section-head"><h2>Timeline</h2><div class="time-readout"><output id="clock">0.000 s</output> <span id="player-time" aria-hidden="true">0:00</span></div></div>
@@ -60,6 +101,7 @@
               <div class="track-label"><label for="scrub">Playhead</label></div>
               <div class="track-lane scrub-lane" id="scrub-lane">
                 <span class="scrub-rail" aria-hidden="true"></span>
+                <span id="range-preview" hidden></span>
                 <span id="scrub-thumb" class="scrub-thumb" aria-hidden="true"></span>
                 <input id="scrub" type="range" min="0" max="1" value="0" step="1" disabled>
               </div>
