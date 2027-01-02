@@ -1,6 +1,7 @@
+import { History, changeDocument, editable, simpleLine } from "./document.js";
 import { localSource, youtubeSource, videoId, blankTranscript } from "./playback.js";
 import { parseJml, serializeJml } from "../../packages/parser/index.js";
-import { projectTranscript } from "../../packages/model/index.js";
+import { projectTranscript, indexDocument } from "../../packages/model/index.js";
 import { isPlottable, speechGroups, layoutTimedItems, timeAtPosition, playerTime } from "./timeline-layout.js";
 import { transcriptRows, activeLineKeys } from "./transcript-view.js";
 
@@ -24,10 +25,12 @@ function timeText(time) {
 function titleFor(item) {
   return [item.character, item.label, item.status === "absent" ? "absent" : null, item.pending ? "suggested" : null].filter(Boolean).join(" · ");
 }
-let blankId = null, documentAst;
+let blankId = null, documentAst, revisions, editing = null, lockedText = false;
+let fixtureChoice = "calendar-a";
 function detachMedia() {
   playback?.dispose();
   playback = null;
+  $("toggle").disabled = true;
   $("media-panel").hidden = true;
   $("media-file").value = "";
   $("confirm").checked = false;
@@ -37,21 +40,28 @@ function openPanel(youtube) {
   detachMedia();
   $("media-panel").hidden = false;
   $("youtube").hidden = !youtube;
+  $("local-take").hidden = youtube;
+  $("edition").value = "";
   media.hidden = youtube;
   $("media-title").textContent = youtube ? "YouTube" : "Local media";
   $("media-status").textContent = "Loading…";
-  $("save-source").hidden = true;
+
 }
 function sync(source) {
   if (playback !== source || !source.ready) return;
+  $("toggle").disabled = false;
   const duration = source.durationMs;
   if (source.id && blankId === source.id && duration && !snapshot.source.durationMs) {
-    show(blankTranscript(blankId, duration), blankId, blankId);
-  } else if (source.id && duration && !snapshot.source.durationMs && extent < duration) {
+    // Late metadata must never replace edits or clear undo history.
+    for (const ast of new Set([revisions.saved, ...[...revisions.past, revisions.current, ...revisions.future].map(r => r.ast)])) {
+      ast.root.children.find(n => n.name === "source").attributes["duration-ms"] = String(duration);
+    }
+    refresh();
+  } else if (duration && !snapshot.source.durationMs && extent < duration) {
     extent = duration;
     $("scrub").max = String(extent);
     $("scrub").disabled = false;
-    $("notice").textContent = "Read-only preview. Scale uses player duration. Source metadata unchanged.";
+    $("notice").textContent = "Scale uses player duration. Source metadata unchanged.";
     renderTracks();
     activeKeys.clear();
     updateTranscriptActivity();
@@ -76,6 +86,7 @@ function setCursor(ms, seek = false) {
 }
 function inspect(item) {
   selectedKey = item.key;
+  revisions.current.key = selectedKey;
   const panel = $("inspector");
   panel.replaceChildren(el("h2", titleFor(item)), el("p", timeText(item.time), "muted"));
   const text = item.text;
@@ -87,6 +98,19 @@ function inspect(item) {
   const row = (key, value) => { if (value !== null && value !== undefined) dl.append(el("dt", key), el("dd", String(value))); };
   fields.forEach(([k, v]) => row(k, v));
   panel.append(dl);
+  const node = indexDocument(documentAst).byKey.get(item.key).node;
+  if (editable(node)) {
+    const controls = el("div", undefined, "actions edit-controls");
+    const edit = el("button", "Edit annotation");
+    const remove = el("button", "Delete");
+    edit.onclick = () => begin(item.key);
+    remove.onclick = () => {
+      if (drafting()) return feedback("Save or cancel the draft first.", true);
+      if (confirm("Delete this observation and its contents?")) apply({ key: item.key, remove: true });
+    };
+    controls.append(edit, remove);
+    panel.append(controls);
+  }
   if (item.references.length) {
     panel.append(el("h3", "References"));
     for (const link of item.references) {
@@ -242,22 +266,41 @@ function renderTracks() {
   $("untimed-summary").textContent=`Untimed / unplottable annotations (${untimedCount})`;
   $("untimed-panel").hidden=untimedCount===0;
 }
-function show(xml, label, newVideo = null) {
+function show(xml, label, newVideo = null, keepLocal = false) {
   const ast=parseJml(xml);
-  const next=projectTranscript(ast);
-  if (!newVideo) detachMedia();
+  if (ast.root.name !== "transcript") throw new Error("Workbench requires a transcript");
+  if ((revisions?.dirty || drafting()) && !confirm("Discard unsaved changes and open another transcript?")) {
+    $("fixture").value = fixtureChoice;
+    if (newVideo) detachMedia();
+    return false;
+  }
+  resetDraft();
+  feedback("");
+  revisions = new History(ast);
+  fixtureChoice = newVideo || !["calendar-a","calendar-b","package","duo"].includes(label) ? "local" : label;
+  $("fixture").value = fixtureChoice;
+  if (!newVideo && !keepLocal) detachMedia();
   blankId = newVideo;
-  documentAst = ast;
-  snapshot=next;
+  cursorMs = 0;
+  refresh();
+  return true;
+}
+function refresh() {
+  documentAst = revisions.current.ast;
+  snapshot = projectTranscript(documentAst);
+  $("undo").disabled = drafting() || !revisions.past.length;
+  $("redo").disabled = drafting() || !revisions.future.length;
+  $("save-source").disabled = drafting();
+  $("revision").textContent = revisions.dirty ? "Unsaved changes" : "";
   items=new Map(snapshot.tracks.flatMap(track=>track.items).map(item=>[item.key,item]));
   const ends=Array.from(items.values(), item=>item.time.kind==="interval"?item.time.endMs:item.time.kind==="point"?item.time.atMs:0);
   let observedEnd=0; for (const end of ends) observedEnd=Math.max(observedEnd,end);
-  extent=Math.max(snapshot.source?.durationMs ?? 0,observedEnd);
-  $("title").textContent=snapshot.source?.title || snapshot.id || label;
+  extent=Math.max(snapshot.source?.durationMs ?? playback?.durationMs ?? 0,observedEnd);
+  $("title").textContent=snapshot.source?.title || snapshot.id || "Transcript";
   $("source").textContent=snapshot.source ? `${snapshot.source.uri} · Edition: ${snapshot.source.edition}` : "No unique source edition declared.";
   const ctx = snapshot.performanceContext[0] || {};
   $("context").textContent=[ctx["venue-type"],ctx.setting,ctx.occasion, snapshot.recordingContext[0]?.format].filter(Boolean).join(" · ");
-  const flags=[ "Read-only preview. Parsing is not schema/semantic validation." ];
+  const flags=[ "Parsing is not schema/semantic validation." ];
   if (snapshot.source?.uri?.startsWith("urn:jml:synthetic:")) flags.push("Synthetic example — no associated recording.");
   if (!extent) flags.push("No source duration or timed observations.");
   else if (snapshot.source?.durationMs == null) flags.push("Scale ends at latest plotted observation, not recording length.");
@@ -267,7 +310,9 @@ function show(xml, label, newVideo = null) {
   $("scrub").max=String(extent || 1); $("scrub").disabled=!extent;
   $("inspector").replaceChildren(el("p","Select an observation to inspect its details.","muted"));
   selectedKey=null;
-  renderTranscript(); renderTracks(); setCursor(0);
+  renderTranscript(); renderTracks(); setCursor(cursorMs);
+  if (items.has(revisions.current.key)) inspect(items.get(revisions.current.key));
+  preview();
 }
 async function loadFixture(name) {
   const generation=++loadGeneration;
@@ -283,7 +328,7 @@ $("jml-file").addEventListener("change",async e=>{
   const file=e.target.files[0]; if(!file) return;
   const generation=++loadGeneration;
   if(file.size > 10*1024*1024) { $("notice").textContent="JML file exceeds the 10 MB preview limit."; return; }
-  try { const xml=await file.text(); if(generation===loadGeneration) { show(xml,file.name); $("fixture").value="local"; } }
+  try { const xml=await file.text(); if(generation===loadGeneration) { show(xml,"local"); } }
   catch(error) { if(generation===loadGeneration) $("notice").textContent=`Unable to load: ${error.message}. Previous view retained.`; }
   finally { e.target.value=""; }
 });
@@ -343,21 +388,203 @@ $("connect").addEventListener("submit", event => {
     if (initializing) {
       initializing = false;
       if (create) {
-        show(blankTranscript(id, source.durationMs), id, id);
+        if (!show(blankTranscript(id, source.durationMs), id, id)) return;
         $("fixture").value = "local";
-        $("save-source").hidden = false;
+
       } else if (cursorMs) { source.seek(cursorMs); return; }
     }
     sync(source);
   }, message => { $("media-status").textContent = message; });
 });
-$("save-source").addEventListener("click", () => {
-  if (!blankId) return;
-  const link = el("a");
-  link.href = URL.createObjectURL(new Blob([serializeJml(documentAst)], { type: "application/xml" }));
-  link.download = snapshot.id + ".jml";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+$("local-take").onsubmit = event => {
+  event.preventDefault();
+  const edition = value("edition").trim();
+  if (!edition || !playback?.durationMs || playback.id) return feedback("Wait for local media and name the edition.", true);
+  const id = crypto.randomUUID();
+  const ast = parseJml('<transcript version="0.2" id="take-' + id + '"><source id="media" uri="urn:uuid:' + id + '" edition="local"/></transcript>');
+  Object.assign(ast.root.children[0].attributes, { edition, "duration-ms": String(playback.durationMs) });
+  ++loadGeneration;
+  if (show(serializeJml(ast), "local", null, true)) {
+    playback.pause();
+    playback.seek(0);
+    $("local-take").hidden = true;
+  }
+};
+const drafting = () => !$("draft").hidden;
+const value = id => $(id).value;
+function feedback(message, error = false) {
+  $("feedback").classList.toggle("error", error);
+  $("feedback").textContent = message;
+}
+function resetDraft() {
+  $("draft").hidden = true;
+  $("draft").reset();
+  $("range-preview").hidden = true;
+  editing = null;
+  lockedText = false;
+  $("save-source").disabled = !revisions;
+  $("undo").disabled = !revisions?.past.length;
+  $("redo").disabled = !revisions?.future.length;
+}
+function preview() {
+  const range = $("range-preview");
+  range.hidden = !drafting() || !extent || !value("start") || +value("start") > extent;
+  if (range.hidden) return;
+  const start = Math.max(0, +value("start"));
+  const end = value("kind") === "capture-issue" ? start : Math.min(extent, +value("end"));
+  range.style.left = start / extent * 100 + "%";
+  range.style.width = Math.max(0, end - start) / extent * 100 + "%";
+}
+function fields() {
+  const point = value("kind") === "capture-issue";
+  const speech = value("kind") === "line";
+  $("start-label").textContent = point ? "At (ms)" : "In (ms)";
+  $("end-field").hidden = $("who-field").hidden = point;
+  $("new-field").hidden = $("role-field").hidden = point || !!value("who");
+  $("response-field").hidden = point || speech;
+  $("description-field").hidden = !point;
+  $("words").hidden = !speech || lockedText;
+  $("protected").hidden = !lockedText;
+  $("speech").disabled = $("omitted").checked;
+  preview();
+}
+function begin(key = null, kind = "line") {
+  if (drafting()) return feedback("Save or cancel the draft first.", true);
+  resetDraft();
+  editing = key;
+  const node = key && indexDocument(documentAst).byKey.get(key).node;
+  const a = node?.attributes ?? {};
+  $("draft").hidden = false;
+  $("save-source").disabled = $("undo").disabled = $("redo").disabled = true;
+  $("kind").value = node?.name ?? kind;
+  $("kind").disabled = !!key || kind === "capture-issue";
+  $("kind").querySelector('[value="capture-issue"]').disabled = value("kind") !== "capture-issue";
+  $("start").value = a["at-ms"] ?? a["start-ms"] ?? "";
+  $("end").value = a["end-ms"] ?? "";
+  $("description").value = a.description ?? "";
+  $("who").replaceChildren(new Option("New participant…", ""));
+  for (const person of snapshot.participants) $("who").add(new Option(person.name || person.id, person.id));
+  $("who").value = a.character ?? "";
+
+  if (key) {
+    playback?.pause();
+    lockedText = node.name === "line" && !simpleLine(node);
+    $("speech").value = node.children.map(child => child.value ?? "").join("");
+    $("omitted").checked = a["text-status"] === "omitted";
+    $("response").value = a.type ?? "laughter";
+    $("start").focus();
+  }
+  feedback("");
+  fields();
+}
+$("draft").oninput = fields;
+$("kind").onchange = () => {
+  const role = value("kind") === "audience-response" ? "audience" : "performer";
+  $("role").value = role;
+  const candidates = snapshot.participants.filter(p => p.role === role);
+  $("who").value = candidates.length === 1 ? candidates[0].id : "";
+  fields();
+};
+function apply(data) {
+  try {
+    const limit = snapshot.source?.durationMs ?? playback?.durationMs;
+    const next = changeDocument(documentAst, data, limit);
+    serializeJml(next.ast);
+    revisions.commit(next);
+    resetDraft();
+    refresh();
+    feedback(data.remove ? "Deleted. Undo to restore." : "Annotation saved in this session. Download JML to keep it.");
+    $("author").focus({ preventScroll: true });
+  } catch (error) { feedback(error.message, true); }
+}
+$("draft").onsubmit = event => {
+  event.preventDefault();
+  apply({ key: editing, kind: value("kind"), start: value("start"), end: value("end"),
+    character: value("who"), name: value("person"), role: value("role"),
+    text: value("speech"), omitted: $("omitted").checked, response: value("response"), description: value("description") });
+};
+$("cancel").onclick = () => {
+  resetDraft();
+  feedback("Draft canceled.");
+  $("author").focus({ preventScroll: true });
+};
+function mark(action) {
+  if (!snapshot) return;
+  if (playback && !playback.id && snapshot.source?.uri?.startsWith("urn:jml:synthetic:")) {
+    return feedback("Name the local edition and create a new transcript before marking this recording.", true);
+  }
+  if (playback && (!playback.ready || playback.seeking || playback.state === "buffering")) {
+    return feedback("Wait for playback or seeking to settle, or detach the player.", true);
+  }
+  const ms = playback ? playback.currentTimeMs : cursorMs;
+  if (!Number.isSafeInteger(ms) || ms < 0) return feedback("Source time unavailable.", true);
+  if (action === "point" && drafting()) return feedback("Save or cancel the draft first.", true);
+  if (action === "mark-out" && (!drafting() || !value("start") || value("kind") === "capture-issue")) {
+    return feedback("Mark in before marking out.", true);
+  }
+  if (!drafting()) begin(null, action === "point" ? "capture-issue" : "line");
+  if (action !== "mark-in") playback?.pause();
+  $(action === "mark-out" ? "end" : "start").value = ms;
+  setCursor(ms);
+  fields();
+  feedback((action === "mark-out" ? "Out" : action === "point" ? "Recording edit" : "In") + " at " + clock(ms));
+}
+for (const id of ["mark-in", "mark-out", "point"]) $(id).onclick = () => mark(id);
+for (const id of ["undo","redo"]) $(id).onclick = () => {
+  revisions.move(id === "redo");
+  refresh();
+  feedback(id === "redo" ? "Change restored." : "Change undone.");
+};
+$("toggle").onclick = async () => {
+  if (!playback?.ready) return;
+  try {
+    if (["playing","buffering"].includes(playback.state)) playback.pause();
+    else await playback.play();
+  } catch { feedback("Use the player's controls to resume playback.", true); }
+};
+$("back").onclick = () => setCursor(cursorMs - 100, true);
+$("ahead").onclick = () => setCursor(cursorMs + 100, true);
+document.addEventListener("keydown", event => {
+  if (event.target === scrub && ["i","o","p"].includes(event.key.toLowerCase()) &&
+      !event.ctrlKey && !event.metaKey && !event.altKey && !event.repeat && !event.isComposing) {
+    event.preventDefault();
+    mark(({ i:"mark-in", o:"mark-out", p:"point" })[event.key.toLowerCase()]);
+    $("author").focus({ preventScroll:true });
+    return;
+  }
+  if (!snapshot || event.defaultPrevented || event.isComposing || event.altKey ||
+      event.target.isContentEditable || event.target.closest("input, textarea, select, video, iframe, summary")) return;
+  const key = event.key.toLowerCase();
+  const modified = event.ctrlKey || event.metaKey;
+  if (modified && key !== "z") return;
+  if (event.target.closest("button") && [" ", "enter"].includes(key)) return;
+  const id = modified ? (event.shiftKey ? "redo" : "undo") :
+    ({ " ": "toggle", i: "mark-in", o: "mark-out", p: "point",
+      enter: drafting() && "commit", escape: drafting() && "cancel" })[key];
+  if (key === "arrowleft" || key === "arrowright") {
+    event.preventDefault();
+    setCursor(cursorMs + (key === "arrowleft" ? -1 : 1) * (event.shiftKey ? 1000 : 100), true);
+  } else if (id && typeof id === "string") {
+    event.preventDefault();
+    if (!event.repeat) {
+      $(id).click();
+      if (id === "mark-in" || id === "mark-out" || id === "point") $("author").focus({ preventScroll:true });
+    }
+  }
+});
+$("save-source").onclick = () => {
+  try {
+    const link = el("a");
+    link.href = URL.createObjectURL(new Blob([serializeJml(documentAst)], { type: "application/xml" }));
+    link.download = snapshot.id + ".jml";
+    try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
+    revisions.saved = documentAst;
+    $("revision").textContent = "";
+    feedback("Download requested. Check the file before leaving.");
+  } catch (error) { feedback("Download failed. " + error.message, true); }
+};
+window.addEventListener("beforeunload", event => {
+  if (revisions?.dirty || drafting()) { event.preventDefault(); event.returnValue = true; }
 });
 $("detach").addEventListener("click",detachMedia);
 window.addEventListener("pagehide",detachMedia);

@@ -142,3 +142,29 @@ dt { color:var(--muted); overflow-wrap:anywhere; } dd { margin:0; overflow-wrap:
 #video-error { color:#922d22; }
 #youtube { width:min(100%,560px); aspect-ratio:16/9; min-width:200px; min-height:200px; }
 #youtube iframe { display:block; min-height:200px; }
+
+#author { background:white; padding:12px 16px; border:1px solid var(--border); border-radius:10px; margin-bottom:16px; font-size:.86rem; }
+#author:focus-visible { outline:2px solid var(--focus); }
+.actions { display:flex; flex-wrap:wrap; align-items:end; gap:7px; }
+#author button, #author select, #author input:not([type=checkbox]), #speech, .edit-controls button {
+  background:#fff; color:#183546; border:1px solid #b5c4cb; border-radius:6px; padding:7px 10px; font:inherit; max-width:100%;
+}
+#author button.primary { background:#176ca4; border-color:#176ca4; color:white; }
+#author button:disabled { opacity:.5; cursor:default; }
+#author kbd { color:#526b80; background:#edf3f8; padding:1px 4px; }
+#author details, #feedback:not(:empty), .edit-controls { margin-top:10px; }
+#author details, #revision { color:var(--muted); font-size:.8rem; }
+#revision { margin-left:auto; align-self:center; }
+#draft { margin-top:12px; padding:12px; border-radius:7px; background:#edf5fb; }
+#draft label:not([hidden]) { display:block; max-width:100%; }
+#draft select, #draft input:not([type=checkbox]), #speech { display:block; margin-top:4px; }
+#draft input[type=number] { width:125px; }
+#draft .actions + .actions, #draft .actions:last-child, #words { margin-top:10px; }
+#speech { width:100%; resize:vertical; margin-bottom:6px; }
+#feedback { color:#184866; }
+#feedback.error { color:#972e22; }
+#range-preview { position:absolute; top:6px; bottom:6px; background:#efae4255; border-inline:2px solid #b66c01; pointer-events:none; }
+.event[data-time=point] { overflow:visible; }
+.event[data-time=point]::before { content:""; position:absolute; inset:-2px -9px; }
+#local-take { margin-top:12px; }
+#local-take input, #local-take button { display:block; margin-top:5px; padding:7px; border:1px solid #b5c4cb; border-radius:6px; }

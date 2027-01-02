@@ -8,7 +8,7 @@ JML is the format, not a particular application. Keep the language and its refer
 | `tools/validate.py` | Existing offline reference validator (XSD + semantics) |
 | `packages/parser/` | XML parsing and serialization of a portable JSON tree |
 | `packages/model/` | Pure shared document indexing, text extraction, links and transcript views |
-| `apps/annotator/` | First browser workbench, currently a read-only synchronized timeline/transcript preview |
+| `apps/annotator/` | First browser workbench, synchronized timeline, manual transcript editor and JML download |
 | `examples/`, `proposals/examples/`, `tests/` | Shared examples and conformance evidence |
 
 A future editor, performance explorer and renderer should consume the shared packages rather than inventing competing meanings for JML. Pumpkin Theater is a separate consumer. Large recording/annotation corpora are separate, appropriately governed data, not bundled into this repo.
@@ -63,7 +63,13 @@ This is a display projection, not a new JML document type, not a validity indica
 
 The local video element and the optional YouTube IFrame player expose readiness, state, integer currentTimeMs, nullable durationMs, play, pause, seek and disposal through `apps/annotator/playback.js`. Native events or samples of the actual player clock drive the same cursor. A pending seek suppresses stale samples briefly. Detach tears down the player and callbacks. The SDK is loaded on explicit request and shared until page unload.
 
-An imported URI is inert. Attaching YouTube requires matching the video ID and confirming the edition. Creating a new take initializes a separate source-only AST. Download serializes that tree. Imported documents keep their metadata even when player duration differs.
+An imported URI is inert. Attaching YouTube requires matching the video ID and confirming the edition. Creating a new take initializes a separate source-only AST. Download serializes the current document tree. Imported documents keep their metadata even when player duration differs.
+
+## Manual authoring
+
+The workbench keeps the parser AST as the document. Each committed operation in `apps/annotator/document.js` clones it, checks timing and references, and returns a revision with its own selection key. Undo and redo swap revisions and rebuild the projection. The last downloaded revision determines dirty state. The 50-step history lives in memory. Download requests cannot confirm that the user actually retained a file.
+
+Timing drafts and player state stay outside the document. Lines belong to the transcript and audience responses and recording edits belong to events. A point uses at-ms alone. A new local take receives a UUID source URI and an explicit edition. No media path or player URL for a local blob is exported.
 
 ## Local tests
 
@@ -83,7 +89,7 @@ The browser tests exercise native DOMParser, preview import and timeline selecti
 ## Next incremental work
 
 1. Verify synchronized playback in a real browser on authorized local material and a live YouTube embed.
-2. Add editable observations and save validated JML, with explicit review state, local source identity, undo, and validation feedback.
+2. Verify manual authoring in a browser and integrate full validation feedback and review controls.
 3. Add suggested annotations from the full available recording, with human confirmation.
 4. Broader analysis tools later; no new analysis root.
 

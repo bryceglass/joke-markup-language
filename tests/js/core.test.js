@@ -303,3 +303,48 @@ test("player readiness, clock, pending seek, errors, timeout and stale events", 
   await Promise.resolve();
   assert.equal(destroyed, 2);
 });
+
+import { changeDocument, History } from "../../apps/annotator/document.js";
+
+test("manual overlap, participant creation, omission and edit points round-trip", () => {
+  const history = new History(parse(blankTranscript("TwcfDa0gEPQ", 8400)));
+  const commit = draft => history.commit(changeDocument(history.current.ast, draft, 8400));
+  commit({ kind:"line", name:"A", start:400, end:2000, text:"One & two" });
+  commit({ kind:"line", name:"B", start:1800, end:3300, omitted:true });
+  commit({ kind:"audience-response", name:"Crowd", role:"audience", response:"laughter", start:3300, end:4100 });
+  for (const start of [0,8100]) commit({ kind:"capture-issue", start });
+  const output = serializeJml(history.current.ast);
+  const model = projectTranscript(parse(output));
+  assert.equal(model.participants.length, 3);
+  assert.equal(track(model,"speech")[1].textStatus,"omitted");
+  const rows = transcriptRows(track(model,"speech"),model.participants).rows;
+  assert.equal(activeLineKeys(rows,1800).size, 2);
+  assert.equal(activeLineKeys(rows,2000).size, 1);
+  assert.deepEqual(track(model,"capture").map(i=>i.time), [{kind:"point",atMs:0},{kind:"point",atMs:8100}]);
+  assert.equal(model.diagnostics.length, 0);
+  assert.equal(history.dirty, true);
+  history.saved = history.current.ast;
+  commit({ key:history.current.key, start:8000 });
+  assert.match(serializeJml(history.current.ast), /at-ms="8000"/);
+  history.move(false);
+  assert.equal(history.dirty, false);
+  assert.equal(serializeJml(history.current.ast), output);
+  history.move(true);
+  commit({ key:history.current.key, remove:true });
+  assert.equal(track(projectTranscript(history.current.ast),"capture").length, 1);
+  history.move(false);
+  assert.equal(track(projectTranscript(history.current.ast),"capture").length, 2);
+});
+
+test("invalid changes are atomic, links are protected and retiming keeps markup", () => {
+  const ast = parse(xml(fixtureRoot+"duo.jml"));
+  const before = serializeJml(ast);
+  const lines = track(projectTranscript(ast),"speech");
+  for (const [start,end] of [[0,0],[3,1],[-1,2],[1,8401],["",2],[0,undefined],[1.2,2]]) {
+    assert.throws(()=>changeDocument(ast, {kind:"line",name:"A",text:"Hi",start,end},8400));
+  }
+  assert.throws(()=>changeDocument(ast, {key:lines[1].key,remove:true}),/references/);
+  const retimed = changeDocument(ast, {key:lines[0].key,character:"a",start:350,end:2000,text:"replace"},8400);
+  assert.equal(serializeJml(retimed.ast),before.replace('start-ms="400"','start-ms="350"'));
+  assert.equal(serializeJml(ast),before);
+});

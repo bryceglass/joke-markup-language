@@ -28,6 +28,7 @@ export function localSource(media, file, update, fail) {
   const url = URL.createObjectURL(file);
   const controller = new AbortController();
   const source = {
+    get seeking() { return media.seeking; },
     get ready() { return media.readyState >= 1; },
     get state() { return media.ended ? "ended" : media.paused ? "paused" : media.readyState < 3 ? "buffering" : "playing"; },
     get durationMs() { return duration(media.duration); },
@@ -92,6 +93,7 @@ export function youtubeSource(container, id, update, fail, api = loadApi, timeou
   let player, poll, timeout, pending, disposed = false;
   const source = {
     id, ready: false, state: "loading",
+    get seeking() { return Boolean(pending); },
     get durationMs() { return this.ready ? duration(player.getDuration()) : null; },
     get currentTimeMs() { return this.ready ? Math.round(player.getCurrentTime() * 1000) : 0; },
     play() { if (this.ready) player.playVideo(); },
