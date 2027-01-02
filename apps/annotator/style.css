@@ -125,3 +125,13 @@ dt { color:var(--muted); overflow-wrap:anywhere; } dd { margin:0; overflow-wrap:
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 @media(max-width:980px){ .workbench{grid-template-columns:1fr;} }
 @media(max-width:600px){ main{padding:12px;} .top{padding:16px;} .timeline-panel,.transcript-panel,.inspector{padding:12px;} }
+.video-choice { margin-bottom:16px; font-size:.9rem; }
+.video-choice summary { cursor:pointer; font-weight:600; }
+#connect { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:12px 0; }
+#connect label { max-width:100%; }
+#connect select, #video-url, #connect button, #save-source { padding:8px; border:1px solid #b5c4cb; border-radius:6px; max-width:100%; }
+#video-url { width:320px; }
+#connect button { background:#183546; color:white; }
+#video-error { color:#922d22; }
+#youtube { width:min(100%,560px); aspect-ratio:16/9; min-width:200px; min-height:200px; }
+#youtube iframe { display:block; min-height:200px; }
