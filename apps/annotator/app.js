@@ -1,7 +1,7 @@
 import { localSource, youtubeSource, videoId, blankTranscript } from "./playback.js";
 import { parseJml, serializeJml } from "../../packages/parser/index.js";
 import { projectTranscript } from "../../packages/model/index.js";
-import { isPlottable, speechGroups, layoutTimedItems, timeAtPosition } from "./timeline-layout.js";
+import { isPlottable, speechGroups, layoutTimedItems, timeAtPosition, playerTime } from "./timeline-layout.js";
 import { transcriptRows, activeLineKeys } from "./transcript-view.js";
 
 const $ = id => document.getElementById(id);
@@ -67,8 +67,9 @@ function sync(source) {
 function setCursor(ms, seek = false) {
   cursorMs = Math.max(0, Math.min(extent, Math.round(ms)));
   $("clock").textContent = clock(cursorMs);
+  $("player-time").textContent = playerTime(cursorMs);
   $("scrub").value = String(cursorMs);
-  $("scrub").setAttribute("aria-valuetext", clock(cursorMs));
+  $("scrub").setAttribute("aria-valuetext", clock(cursorMs) + " (" + playerTime(cursorMs) + ")");
   $("timeline").style.setProperty("--cursor", extent ? `${cursorMs / extent * 100}%` : "0%");
   updateTranscriptActivity();
   if (seek && playback?.ready && cursorMs <= (playback.durationMs ?? extent)) playback.seek(cursorMs);
@@ -207,8 +208,11 @@ function renderTracks() {
   const ruler = el("div", undefined, "track ruler");
   ruler.append(el("div", "Source time", "track-label"));
   const ticks = el("div", undefined, "track-lane");
+  const dualScale = extent >= 60000;
+  ticks.classList.toggle("dual-scale", dualScale);
   for (let n=0;n<=4;n++) {
     const tick = el("span", (extent*n/4000).toFixed(2) + "s", "tick");
+    if (dualScale) tick.append(el("span", playerTime(extent * n / 4), "tick-time"));
     tick.style.left = n*25+"%"; ticks.append(tick);
   }
   ruler.append(ticks); timeline.append(ruler);

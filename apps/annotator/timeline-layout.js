@@ -1,4 +1,12 @@
 /** Workbench display layout only: does not change observations or the JML model. */
+export function playerTime(ms) {
+  const total = Math.floor(ms / 1000);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor(total / 60) % 60;
+  const pad = n => String(n).padStart(2, "0");
+  return (hours ? hours + ":" + pad(minutes) : minutes) + ":" + pad(total % 60);
+}
+
 export function isPlottable(item) {
   return ["interval", "point"].includes(item.time.kind);
 }

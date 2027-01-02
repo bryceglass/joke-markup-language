@@ -5,8 +5,15 @@ import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import { parseJml, serializeJml } from "../../packages/parser/index.js";
 import { timeOf, extractLines, projectTranscript } from "../../packages/model/index.js";
-import { speechGroups, layoutTimedItems, timeAtPosition } from "../../apps/annotator/timeline-layout.js";
+import { speechGroups, layoutTimedItems, timeAtPosition, playerTime } from "../../apps/annotator/timeline-layout.js";
 import { transcriptRows, activeLineKeys } from "../../apps/annotator/transcript-view.js";
+
+test("player time shows completed seconds, including minute and hour boundaries", () => {
+  for (const [ms, expected] of [[0,"0:00"], [59999,"0:59"], [60000,"1:00"],
+    [83875,"1:23"], [3599999,"59:59"], [3600000,"1:00:00"], [3723000,"1:02:03"]]) {
+    assert.equal(playerTime(ms), expected);
+  }
+});
 
 const root=new URL("../../",import.meta.url);
 const fixtureRoot="proposals/examples/transcript-analysis/";
